@@ -34,7 +34,7 @@ const passport=[['Тема','От хаоса к порядку.'],['Пробле
 ['Постановка проблемы — Определяем проблему, цель, исследовательский вопрос и задачи.','Теоретическое исследование — Изучаем научные статьи, CS Unplugged, существующие методики и алгоритмы.','Проектирование экспериментов — Определяем материалы, условия, измеряемые показатели и способы фиксации результатов.','Первичное исследование детей — Наблюдаем, как дети самостоятельно организуют информацию без предварительного обучения.','Основное исследование — Проводим эксперименты по четырём направлениям.','Анализ результатов — Сравниваем стратегии, количество действий, время и ошибки.','Создание авторского продукта — Дети проектируют собственную систему на основании полученных знаний.','Тестирование продукта — Другие дети проверяют созданную систему. Авторы вносят улучшения.','Формулирование выводов — Проверяем гипотезу и определяем практическую пользу.','Подготовка к конференции — Оформляем результаты, модель и выступление.'].forEach(t=>$('plan').append(el('li',t)));
 ['Свободная идея',...bricks.map((b,i)=>'Кирпичик № '+(i+1)+' · '+b[0]),...questions].forEach(t=>$('categories').append(el('option',t)));
 const db=window.supabase.createClient('https://fcdyhslusibtdczmzfrq.supabase.co','sb_publishable_XK_xKEVw5GAZ1PsqqVjhEg_2R274DNn');let member=null,channel=null,epoch=0,replyId=null;
-let retryTimer, pollTimer, pendingRefresh = false, snapshot = null;
+let retryTimer, pollTimer, pendingRefresh = false, snapshot = null, realtimeConnected = false;
 const bucket = 'project-images';
 const syncStatus = $('sync-status');
 
@@ -51,10 +51,14 @@ function scheduleRefresh() {
 async function listRows(table, fields, key) {
   const pageSize = 250;
   const rows = [];
-  for (let offset = 0; ; offset += pageSize) {
-    const page = check(await db.from(table).select(fields).order(key).range(offset, offset + pageSize - 1));
+  let cursor;
+  for (;;) {
+    let query = db.from(table).select(fields).order(key).limit(pageSize);
+    if (cursor !== undefined) query = query.gt(key, cursor);
+    const page = check(await query);
+    if (!page.length) return rows;
     rows.push(...page);
-    if (page.length < pageSize) return rows;
+    cursor = page.at(-1)[key];
   }
 }
 
@@ -87,7 +91,12 @@ async function removeImage(path) {
   rememberImage(path);
   const removed = check(await db.storage.from(bucket).remove([path]));
   if (!removed.some(item => item.name === path || item.name === path.split('/').pop())) {
-    throw Error('Хранилище не подтвердило удаление фотографии.');
+    const slash = path.lastIndexOf('/');
+    const name = path.slice(slash + 1);
+    const files = check(await db.storage.from(bucket).list(path.slice(0, slash), { search: name }));
+    if (files.some(item => item.name === name)) {
+      throw Error('Хранилище не подтвердило удаление фотографии.');
+    }
   }
   forgetImage(path);
 }
@@ -144,7 +153,7 @@ async function refresh() {
     if (version !== fetchVersion || !member) return;
     snapshot = data;
     await draw(data);
-    if (version === fetchVersion && navigator.onLine) syncStatus.textContent = '';
+    if (version === fetchVersion && navigator.onLine && realtimeConnected) syncStatus.textContent = '';
   } catch (error) {
     if (version === fetchVersion) syncStatus.textContent = 'Не удалось обновить данные. Повторяем подключение.';
   }
@@ -159,7 +168,8 @@ if(!member)return;const ticket=++epoch;try{const names=Object.fromEntries(member
 }$('approved').replaceChildren(...(approved.length?approved:[el('p','Пока нет одобренных идей.')]));const near=$('messages').scrollHeight-$('messages').scrollTop-$('messages').clientHeight<100;$('messages').replaceChildren(...chat);if(near)$('messages').scrollTop=$('messages').scrollHeight}catch(e){err(e)}}
 async function init(){try{const session=check(await db.auth.getSession()).session;if(!session)return;member=check(await db.from('members').select('*').eq('user_id',session.user.id).maybeSingle());if(!member){await db.auth.signOut();throw Error('Доступ ещё не одобрен администратором.')} $('login').hidden=true;$('private').hidden=false;$('identity').textContent=member.display_name;$('status').textContent='';if(channel)await db.removeChannel(channel);channel=db.channel('project');for(const t of ['ideas','comments','messages'])channel.on('postgres_changes',{event:'*',schema:'public',table:t},scheduleRefresh);channel.subscribe(status => {
     clearTimeout(retryTimer);
-    if (status === 'SUBSCRIBED') {
+    realtimeConnected = status === 'SUBSCRIBED';
+    if (realtimeConnected) {
       syncStatus.textContent = '';
       scheduleRefresh();
     } else if (['CHANNEL_ERROR', 'TIMED_OUT', 'CLOSED'].includes(status)) {
