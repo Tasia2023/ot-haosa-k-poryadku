@@ -188,7 +188,31 @@ async function init(){try{const session=check(await db.auth.getSession()).sessio
   }, 30000);
   await refresh();
   void retryImageCleanup()}catch(e){err(e)}}
-$('login').onsubmit=async e=>{e.preventDefault();try{const f=new FormData(e.target);check(await db.auth.signInWithPassword({email:f.get('email'),password:f.get('password')}));e.target.reset();await init()}catch(e){err(e)}};$('logout').onclick=async()=>{
+function loginError(error) {
+  if (error.code === 'invalid_credentials') return 'Неверная электронная почта или пароль.';
+  if (error.status === 429) return 'Слишком много попыток входа. Попробуйте чуть позже.';
+  return 'Не удалось войти. Проверьте подключение и попробуйте ещё раз.';
+}
+$('login').onsubmit = async event => {
+  event.preventDefault();
+  const form = event.target;
+  const button = form.querySelector('button');
+  button.disabled = true;
+  $('status').textContent = '';
+  try {
+    const fields = new FormData(form);
+    check(await db.auth.signInWithPassword({
+      email: fields.get('email'),
+      password: fields.get('password'),
+    }));
+    form.reset();
+    await init();
+  } catch (error) {
+    $('status').textContent = loginError(error);
+  } finally {
+    button.disabled = false;
+  }
+};$('logout').onclick=async()=>{
   try { check(await db.auth.signOut()); location.reload(); } catch(error) { err(error); }
 };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) scheduleRefresh(); });
