@@ -86,9 +86,14 @@ function forgetImage(path) {
     // A surviving entry is safe to retry.
   }
 }
-async function removeImage(path) {
+async function removeImage(path, allowLegacyIdeaRemoval = false) {
   if (!path) return;
   rememberImage(path);
+  const authorization = await db.rpc('can_remove_project_image', { object_name: path });
+  const legacyMode = authorization.error?.code === 'PGRST202' && allowLegacyIdeaRemoval;
+  if (!legacyMode && !check(authorization)) {
+    throw Error('Файл ещё используется или недоступен для удаления.');
+  }
   const removed = check(await db.storage.from(bucket).remove([path]));
   if (!removed.some(item => item.name === path || item.name === path.split('/').pop())) {
     const slash = path.lastIndexOf('/');
@@ -110,7 +115,7 @@ async function retryImageCleanup() {
 async function deleteEntry(table, entry) {
   check(await db.from(table).delete().eq('id', entry.id).select('id').single());
   try {
-    await removeImage(entry.image_path);
+    await removeImage(entry.image_path, table === 'ideas' && member.role === 'admin');
   } catch {
     err(Error('Запись удалена. Фотографию не удалось удалить. Удаление будет повторено.'));
   }
