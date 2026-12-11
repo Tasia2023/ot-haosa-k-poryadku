@@ -61,75 +61,16 @@ header {
   gap:clamp(22px, 5vw, 64px);
 }
 header::after { content:none; }
-.solar-art {
-  position:relative;
-  isolation:isolate;
-  overflow:hidden;
+.solar-art { margin:0; width:100%; min-width:0; }
+.solar-art img {
+  display:block;
   width:100%;
-  aspect-ratio:4 / 3;
-  container-type:inline-size;
+  height:auto;
   border-radius:24px;
-  background:
-    radial-gradient(circle at 12% 18%, #d2e7ff 0 1px, transparent 2px),
-    radial-gradient(circle at 88% 16%, #a9bbee 0 1px, transparent 2px),
-    radial-gradient(circle at 15% 80%, #a9bbee 0 1px, transparent 2px),
-    radial-gradient(circle at 79% 83%, #e1ecff 0 1px, transparent 2px),
-    radial-gradient(circle at 33% 11%, #cbd9ff 0 1px, transparent 2px),
-    radial-gradient(circle at 48% 91%, #b4c6ff 0 1px, transparent 2px),
-    radial-gradient(circle at 95% 58%, #b4c6ff 0 1px, transparent 2px),
-    radial-gradient(ellipse at 38% 44%, #233d73, #131c42 65%, #0b132d);
+  background:#101321;
   box-shadow:0 12px 30px #17243b24;
 }
-.solar-art .sun, .solar-art .orbit { position:absolute; top:50%; left:50%; translate:-50% -50%; }
-.solar-art .sun {
-  width:10%;
-  aspect-ratio:1;
-  border-radius:50%;
-  background:radial-gradient(circle at 36% 31%, #fff8cc, #ffd371 40%, #f9a32f 72%, #d96515);
-  box-shadow:0 0 18px #ffa946ad, 0 0 42px #f4a54d66;
-}
-.solar-art .orbit {
-  width:var(--diameter);
-  aspect-ratio:1.55;
-  border:1px solid #aebfe669;
-  border-radius:50%;
-}
-.solar-art .planet {
-  position:absolute;
-  left:var(--x);
-  top:var(--y);
-  translate:-50% -50%;
-  width:var(--planet-size);
-  aspect-ratio:1;
-  border-radius:50%;
-  background:radial-gradient(circle at 32% 28%, var(--light), var(--dark) 77%, #10172f);
-  box-shadow:0 0 7px #b1c9ff55;
-}
-.solar-art .mercury { --light:#e3ddcf; --dark:#8c796a; }
-.solar-art .venus { --light:#ffe1a3; --dark:#b8773b; }
-.solar-art .earth {
-  background:
-    radial-gradient(ellipse at 36% 36%, #a0bc5e 0 16%, transparent 18%),
-    radial-gradient(ellipse at 64% 67%, #588775 0 17%, transparent 20%),
-    radial-gradient(circle at 34% 26%, #88cfff, #2b6ab8 65%, #173265);
-}
-.solar-art .mars { --light:#ff9d75; --dark:#ac4931; }
-.solar-art .jupiter {
-  background:
-    radial-gradient(circle at 34% 23%, #fff5d366, transparent 62%, #321a2099),
-    repeating-linear-gradient(169deg, #f3d9b6 0 12%, #c69278 12% 25%, #f2cfa5 25% 35%, #a85f51 35% 45%);
-}
-.solar-art .saturn { --light:#ffdfaa; --dark:#b98a59; }
-.solar-art .saturn::after {
-  content:"";
-  position:absolute;
-  inset:32% -27%;
-  border:2px solid #dfbf92;
-  border-radius:50%;
-  transform:rotate(-25deg);
-}
-.solar-art .uranus { --light:#c5f6ef; --dark:#519eaa; }
-.solar-art .neptune { --light:#80a7ff; --dark:#2b48a3; }
+.solar-art figcaption { margin-top:8px; text-align:right; font-size:.75rem; color:var(--muted); }
 .nature-examples { margin-top:28px; }
 .nature-examples h3 { margin-bottom:12px; }
 .nature-examples .tile h4 { font-size:1.06em; margin:0 0 8px; }
@@ -218,31 +159,24 @@ article h2 { color:var(--ink); letter-spacing:-.024em; }
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <header>
   <div class="project-heading"><small>Logikos sala · Исследовательский проект</small><h1>От хаоса<br>к порядку</h1><p>Организация предметов и информации</p></div>
-  <div class="solar-art" role="img" aria-label="Иллюстрация Солнечной системы. Восемь непохожих планет движутся по своим орбитам вокруг одного Солнца.">
-    <span class="orbit" style="--diameter:15%;--x:10.60%;--y:19.22%;--planet-size:2.1cqw"><span class="planet mercury"></span></span>
-    <span class="orbit" style="--diameter:24%;--x:84.10%;--y:13.43%;--planet-size:3.8cqw"><span class="planet venus"></span></span>
-    <span class="orbit" style="--diameter:34%;--x:12.26%;--y:82.80%;--planet-size:4.4cqw"><span class="planet earth"></span></span>
-    <span class="orbit" style="--diameter:45%;--x:96.68%;--y:67.92%;--planet-size:3cqw"><span class="planet mars"></span></span>
-    <span class="orbit" style="--diameter:57%;--x:33.72%;--y:2.72%;--planet-size:10.8cqw"><span class="planet jupiter"></span></span>
-    <span class="orbit" style="--diameter:69%;--x:93.30%;--y:25.00%;--planet-size:8.4cqw"><span class="planet saturn"></span></span>
-    <span class="orbit" style="--diameter:81%;--x:37.90%;--y:98.51%;--planet-size:5.4cqw"><span class="planet uranus"></span></span>
-    <span class="orbit" style="--diameter:93%;--x:0.92%;--y:40.46%;--planet-size:5.1cqw"><span class="planet neptune"></span></span>
-    <span class="sun"></span>
-  </div>
+  <figure class="solar-art">
+    <img src="solar-system-nasa.jpg" width="1100" height="838" fetchpriority="high" alt="Разные по цвету и размеру планеты Солнечной системы. Внизу видны орбиты вокруг Солнца.">
+    <figcaption><a href="https://science.nasa.gov/image-detail/solar-system-model/">Иллюстрация NASA/JPL-Caltech</a></figcaption>
+  </figure>
 </header>
 <nav><button data-tab="intro">01 · Исследование</button><button data-tab="organizer">02 · Органайзер</button><button data-tab="lab">03 · Лаборатория</button></nav>
 <main><section id="intro">
 <article><small>01</small><h2>Мир, в котором мы живём</h2><div class="photogrid"><figure><img class="exhibitphoto" loading="lazy" src="room.jpg" alt="Комната"><figcaption>Комната</figcaption></figure><figure><img class="exhibitphoto" loading="lazy" src="backpack.jpg" alt="Учебные принадлежности"><figcaption>Учебные принадлежности</figcaption></figure><figure><img class="exhibitphoto" loading="lazy" src="https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=800&q=85" alt="Библиотека"><figcaption>Библиотека</figcaption></figure><figure><img class="exhibitphoto" loading="lazy" src="https://images.unsplash.com/photo-1587654780291-39c9404d746b?auto=format&fit=crop&w=800&q=85" alt="Конструктор"><figcaption>Конструктор</figcaption></figure></div><p>Представьте, что в нашем мире исчез порядок.</p><p>У книг больше нет своих мест в библиотеке. В календаре перепутались дни. В школьном портфеле невозможно найти нужную тетрадь. Среди сотен деталей конструктора трудно отыскать именно ту, которая нужна.</p><p>Как бы изменился наш мир?</p><p>Мы ежедневно организовываем огромное количество предметов и информации, даже не задумываясь об этом.</p><b>Но умеем ли мы создавать действительно удобный порядок?</b>
 <section class="nature-examples" aria-labelledby="nature-examples-title">
-  <h3 id="nature-examples-title">Где ещё можно заметить порядок?</h3>
+  <h3 id="nature-examples-title">Где прячется порядок?</h3>
   <div class="grid">
     <div class="tile">
-      <h4>Солнечная система</h4>
-      <p>Марс красноватый, Нептун синий. Меркурий маленький и близко к Солнцу, Юпитер огромный и гораздо дальше. Каждая планета движется по своей орбите вокруг Солнца. Такие непохожие планеты образуют одну систему.</p>
+      <h4>Что объединяет планеты?</h4>
+      <p>Посмотри на Марс и Юпитер. Один красноватый и небольшой, другой огромный и полосатый. Земля ближе к Солнцу, чем Марс, хотя по размеру она больше. Теперь проследи за линиями орбит. У каждой планеты свой путь, и все они обращаются вокруг одного Солнца. Так за цветами и размерами мы замечаем то, что объединяет планеты в систему.</p>
     </div>
     <div class="tile">
-      <h4>Животные и растения</h4>
-      <p>Кто-то летает, кто-то плавает, кто-то ползает. На первый взгляд каждый занят своим. Если присмотреться, видны связи. Пчёлы перелетают с цветка на цветок и переносят пыльцу. Так они помогают яблоне образовать плоды. Когда замечаешь такие связи, становится видно, как живые существа зависят друг от друга.</p>
+      <h4>Что связывает пчелу и яблоко?</h4>
+      <p>В саду птица летит к дереву, гусеница ползёт по листу, пчела садится на цветок. У каждого своё занятие. Проследим за пчелой. Пока она собирает нектар, к её телу прилипает пыльца. На следующем цветке часть пыльцы остаётся. Так пчела помогает яблоне образовать плоды. А если в саду станет меньше опылителей, что изменится к осени?</p>
     </div>
   </div>
 </section>
