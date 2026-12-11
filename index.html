@@ -9,6 +9,145 @@
 .boardhead { flex-wrap: wrap; }
 #sync-status { color: #8b352b; }
 #sync-status:empty { display: none; }
+
+/* Project palette */
+:root {
+  --paper: #f9f7f2;
+  --surface: #fffefa;
+  --ink: #17243b;
+  --muted: #46546d;
+  --cobalt: #2148c1;
+  --cobalt-dark: #19379b;
+  --blue-wash: #eef2ff;
+  --line: #d6dded;
+  --coral: #c0493b;
+  --coral-wash: #fff1eb;
+}
+
+body { background:var(--paper); color:var(--ink); }
+header {
+  background:var(--paper);
+  color:var(--ink);
+  padding-block:clamp(54px,8.5vw,120px) clamp(44px,6.6vw,92px);
+}
+header small {
+  display:block;
+  color:var(--cobalt);
+  font-weight:750;
+  letter-spacing:.12em;
+}
+header h1 {
+  position:relative;
+  z-index:1;
+  color:var(--cobalt-dark);
+  font-size:clamp(46px,8.1vw,104px);
+  line-height:.97;
+  letter-spacing:-.065em;
+  margin:clamp(18px,3vw,34px) 0 0;
+  max-width:9ch;
+}
+header p {
+  position:relative;
+  z-index:1;
+  margin:26px 0 0;
+  color:var(--muted);
+  font-size:clamp(17px,2.4vw,25px);
+  line-height:1.35;
+}
+header::after {
+  inset:50% max(28px,calc((100vw - 1044px)/2)) auto auto;
+  width:clamp(220px,29vw,396px);
+  height:auto;
+  aspect-ratio:1;
+  transform:translateY(-46%);
+  border:1px solid var(--line);
+  border-radius:28px;
+  box-shadow:none;
+  background:
+    radial-gradient(circle at 75% 30%, #d86353 0 6%, transparent 6.35%),
+    radial-gradient(circle at 50% 50%, transparent 0 20%, #4467d7 20.25% 20.65%, transparent 20.9% 31%, #9daeea 31.3% 31.65%, transparent 31.9%),
+    linear-gradient(#dbe3fb 1px, transparent 1px),
+    linear-gradient(90deg, #dbe3fb 1px, transparent 1px),
+    var(--blue-wash);
+  background-size:auto,auto,24px 24px,24px 24px,auto;
+  background-position:center;
+}
+
+nav {
+  background:var(--surface);
+  border-block:1px solid var(--line);
+  gap:6px;
+  padding:10px 12px;
+}
+nav button {
+  background:transparent;
+  border-color:transparent;
+  color:var(--muted);
+  padding:8px 13px;
+  font-weight:650;
+}
+nav button:hover { background:var(--blue-wash); color:var(--cobalt-dark); }
+body:has(#intro:not([hidden])) nav [data-tab="intro"],
+body:has(#organizer:not([hidden])) nav [data-tab="organizer"],
+body:has(#lab:not([hidden])) nav [data-tab="lab"] {
+  background:var(--blue-wash);
+  color:var(--cobalt-dark);
+}
+
+button { background:var(--blue-wash); color:var(--cobalt-dark); border-color:var(--line); }
+input, textarea, select { background:#fff; color:var(--ink); border-color:#aab8d3; }
+:where(button,input,textarea,select,a):focus-visible {
+  outline:2px solid var(--cobalt);
+  outline-offset:3px;
+}
+article {
+  background:var(--surface);
+  border:1px solid #e8eaf1;
+  box-shadow:0 10px 32px #25365e0a;
+}
+article > small { color:var(--coral); }
+article h2 { color:var(--ink); letter-spacing:-.024em; }
+.tile, .photogrid figure, #passport p { background:#f1f3fa; }
+.exhibitphoto { background:#dfe6f5; }
+.brick { background:var(--blue-wash); border-left-color:var(--cobalt); }
+#allbricks .brick { border-color:var(--line); border-left-color:var(--cobalt); background:#f1f4ff; }
+#allbricks .brick:last-child { background:var(--coral-wash); border-left-color:var(--coral); }
+#allbricks .brick:not(:last-child)::after,
+#journey .tile:not(:last-child)::after,
+#passport b, #plan li::before { color:var(--cobalt); }
+#plan li { border-bottom-color:var(--line); }
+#journey .tile, .taskbranches .tile { border-top-color:var(--cobalt); }
+.questionpanel { background:var(--blue-wash); color:var(--ink); border:1px solid var(--line); }
+.taskroot { background:var(--cobalt-dark); color:#fff; }
+.sourcehint { border-left-color:var(--coral); }
+
+#shapes {
+  background:radial-gradient(#bbc8eb 1px,transparent 1px) var(--blue-wash);
+  background-size:16px 16px;
+  border:1px solid var(--line);
+  border-radius:16px;
+  margin-top:16px;
+}
+#intro button[onclick], #intro #reveal, #intro article [data-tab="organizer"] {
+  background:var(--cobalt);
+  border-color:var(--cobalt);
+  color:#fff;
+  font-weight:650;
+}
+#intro button[onclick]:hover, #intro #reveal:hover, #intro article [data-tab="organizer"]:hover {
+  background:var(--cobalt-dark);
+}
+.board { background-color:#eef1f8; background-image:radial-gradient(#b3bfd9 1px,transparent 1px); border-color:var(--line); }
+#messages { background:#eef1f8; }
+.bubble.mine { background:#e2ebff; }
+.bubble blockquote { border-left-color:#7f95cd; }
+#passport { grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); }
+
+@media (max-width:700px) {
+  header h1 { max-width:none; }
+  nav button { font-size:15px; padding:7px 10px; }
+  #shapes { gap:10px; padding:16px; grid-template-columns:repeat(3,minmax(0,56px)); }
+}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <header><small>Logikos sala · Исследовательский проект</small><h1>От хаоса<br>к порядку</h1><p>Организация предметов и информации</p></header>
