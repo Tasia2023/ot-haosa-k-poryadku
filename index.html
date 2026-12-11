@@ -54,23 +54,89 @@ header p {
   font-size:clamp(17px,2.4vw,25px);
   line-height:1.35;
 }
-header::after {
-  inset:50% max(28px,calc((100vw - 1044px)/2)) auto auto;
-  width:clamp(220px,29vw,396px);
-  height:auto;
-  aspect-ratio:1;
-  transform:translateY(-46%);
-  border:1px solid var(--line);
-  border-radius:28px;
-  box-shadow:none;
+header {
+  display:grid;
+  grid-template-columns:minmax(0, 1fr) minmax(0, .9fr);
+  align-items:center;
+  gap:clamp(22px, 5vw, 64px);
+}
+header::after { content:none; }
+.solar-art {
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  width:100%;
+  aspect-ratio:4 / 3;
+  container-type:inline-size;
+  border-radius:24px;
   background:
-    radial-gradient(circle at 75% 30%, #d86353 0 6%, transparent 6.35%),
-    radial-gradient(circle at 50% 50%, transparent 0 20%, #4467d7 20.25% 20.65%, transparent 20.9% 31%, #9daeea 31.3% 31.65%, transparent 31.9%),
-    linear-gradient(#dbe3fb 1px, transparent 1px),
-    linear-gradient(90deg, #dbe3fb 1px, transparent 1px),
-    var(--blue-wash);
-  background-size:auto,auto,24px 24px,24px 24px,auto;
-  background-position:center;
+    radial-gradient(circle at 12% 18%, #d2e7ff 0 1px, transparent 2px),
+    radial-gradient(circle at 88% 16%, #a9bbee 0 1px, transparent 2px),
+    radial-gradient(circle at 15% 80%, #a9bbee 0 1px, transparent 2px),
+    radial-gradient(circle at 79% 83%, #e1ecff 0 1px, transparent 2px),
+    radial-gradient(circle at 33% 11%, #cbd9ff 0 1px, transparent 2px),
+    radial-gradient(circle at 48% 91%, #b4c6ff 0 1px, transparent 2px),
+    radial-gradient(circle at 95% 58%, #b4c6ff 0 1px, transparent 2px),
+    radial-gradient(ellipse at 38% 44%, #233d73, #131c42 65%, #0b132d);
+  box-shadow:0 12px 30px #17243b24;
+}
+.solar-art .sun, .solar-art .orbit { position:absolute; top:50%; left:50%; translate:-50% -50%; }
+.solar-art .sun {
+  width:10%;
+  aspect-ratio:1;
+  border-radius:50%;
+  background:radial-gradient(circle at 36% 31%, #fff8cc, #ffd371 40%, #f9a32f 72%, #d96515);
+  box-shadow:0 0 18px #ffa946ad, 0 0 42px #f4a54d66;
+}
+.solar-art .orbit {
+  width:var(--diameter);
+  aspect-ratio:1.55;
+  border:1px solid #aebfe669;
+  border-radius:50%;
+}
+.solar-art .planet {
+  position:absolute;
+  left:var(--x);
+  top:var(--y);
+  translate:-50% -50%;
+  width:var(--planet-size);
+  aspect-ratio:1;
+  border-radius:50%;
+  background:radial-gradient(circle at 32% 28%, var(--light), var(--dark) 77%, #10172f);
+  box-shadow:0 0 7px #b1c9ff55;
+}
+.solar-art .mercury { --light:#e3ddcf; --dark:#8c796a; }
+.solar-art .venus { --light:#ffe1a3; --dark:#b8773b; }
+.solar-art .earth {
+  background:
+    radial-gradient(ellipse at 36% 36%, #a0bc5e 0 16%, transparent 18%),
+    radial-gradient(ellipse at 64% 67%, #588775 0 17%, transparent 20%),
+    radial-gradient(circle at 34% 26%, #88cfff, #2b6ab8 65%, #173265);
+}
+.solar-art .mars { --light:#ff9d75; --dark:#ac4931; }
+.solar-art .jupiter {
+  background:
+    radial-gradient(circle at 34% 23%, #fff5d366, transparent 62%, #321a2099),
+    repeating-linear-gradient(169deg, #f3d9b6 0 12%, #c69278 12% 25%, #f2cfa5 25% 35%, #a85f51 35% 45%);
+}
+.solar-art .saturn { --light:#ffdfaa; --dark:#b98a59; }
+.solar-art .saturn::after {
+  content:"";
+  position:absolute;
+  inset:32% -27%;
+  border:2px solid #dfbf92;
+  border-radius:50%;
+  transform:rotate(-25deg);
+}
+.solar-art .uranus { --light:#c5f6ef; --dark:#519eaa; }
+.solar-art .neptune { --light:#80a7ff; --dark:#2b48a3; }
+.nature-examples { margin-top:28px; }
+.nature-examples h3 { margin-bottom:12px; }
+.nature-examples .tile h4 { font-size:1.06em; margin:0 0 8px; }
+.nature-examples .tile p { margin:0; }
+@media (max-width: 700px) {
+  header { grid-template-columns:minmax(0, 1fr); }
+  .solar-art { max-width:480px; }
 }
 
 nav {
@@ -150,10 +216,37 @@ article h2 { color:var(--ink); letter-spacing:-.024em; }
 }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<header><small>Logikos sala · Исследовательский проект</small><h1>От хаоса<br>к порядку</h1><p>Организация предметов и информации</p></header>
+<header>
+  <div class="project-heading"><small>Logikos sala · Исследовательский проект</small><h1>От хаоса<br>к порядку</h1><p>Организация предметов и информации</p></div>
+  <div class="solar-art" role="img" aria-label="Иллюстрация Солнечной системы. Восемь непохожих планет движутся по своим орбитам вокруг одного Солнца.">
+    <span class="orbit" style="--diameter:15%;--x:10.60%;--y:19.22%;--planet-size:2.1cqw"><span class="planet mercury"></span></span>
+    <span class="orbit" style="--diameter:24%;--x:84.10%;--y:13.43%;--planet-size:3.8cqw"><span class="planet venus"></span></span>
+    <span class="orbit" style="--diameter:34%;--x:12.26%;--y:82.80%;--planet-size:4.4cqw"><span class="planet earth"></span></span>
+    <span class="orbit" style="--diameter:45%;--x:96.68%;--y:67.92%;--planet-size:3cqw"><span class="planet mars"></span></span>
+    <span class="orbit" style="--diameter:57%;--x:33.72%;--y:2.72%;--planet-size:10.8cqw"><span class="planet jupiter"></span></span>
+    <span class="orbit" style="--diameter:69%;--x:93.30%;--y:25.00%;--planet-size:8.4cqw"><span class="planet saturn"></span></span>
+    <span class="orbit" style="--diameter:81%;--x:37.90%;--y:98.51%;--planet-size:5.4cqw"><span class="planet uranus"></span></span>
+    <span class="orbit" style="--diameter:93%;--x:0.92%;--y:40.46%;--planet-size:5.1cqw"><span class="planet neptune"></span></span>
+    <span class="sun"></span>
+  </div>
+</header>
 <nav><button data-tab="intro">01 · Исследование</button><button data-tab="organizer">02 · Органайзер</button><button data-tab="lab">03 · Лаборатория</button></nav>
 <main><section id="intro">
-<article><small>01</small><h2>Мир, в котором мы живём</h2><div class="photogrid"><figure><img class="exhibitphoto" loading="lazy" src="room.jpg" alt="Комната"><figcaption>Комната</figcaption></figure><figure><img class="exhibitphoto" loading="lazy" src="backpack.jpg" alt="Учебные принадлежности"><figcaption>Учебные принадлежности</figcaption></figure><figure><img class="exhibitphoto" loading="lazy" src="https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=800&q=85" alt="Библиотека"><figcaption>Библиотека</figcaption></figure><figure><img class="exhibitphoto" loading="lazy" src="https://images.unsplash.com/photo-1587654780291-39c9404d746b?auto=format&fit=crop&w=800&q=85" alt="Конструктор"><figcaption>Конструктор</figcaption></figure></div><p>Представьте, что в нашем мире исчез порядок.</p><p>У книг больше нет своих мест в библиотеке. В календаре перепутались дни. В школьном портфеле невозможно найти нужную тетрадь. Среди сотен деталей конструктора трудно отыскать именно ту, которая нужна.</p><p>Как бы изменился наш мир?</p><p>Мы ежедневно организовываем огромное количество предметов и информации, даже не задумываясь об этом.</p><b>Но умеем ли мы создавать действительно удобный порядок?</b></article>
+<article><small>01</small><h2>Мир, в котором мы живём</h2><div class="photogrid"><figure><img class="exhibitphoto" loading="lazy" src="room.jpg" alt="Комната"><figcaption>Комната</figcaption></figure><figure><img class="exhibitphoto" loading="lazy" src="backpack.jpg" alt="Учебные принадлежности"><figcaption>Учебные принадлежности</figcaption></figure><figure><img class="exhibitphoto" loading="lazy" src="https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=800&q=85" alt="Библиотека"><figcaption>Библиотека</figcaption></figure><figure><img class="exhibitphoto" loading="lazy" src="https://images.unsplash.com/photo-1587654780291-39c9404d746b?auto=format&fit=crop&w=800&q=85" alt="Конструктор"><figcaption>Конструктор</figcaption></figure></div><p>Представьте, что в нашем мире исчез порядок.</p><p>У книг больше нет своих мест в библиотеке. В календаре перепутались дни. В школьном портфеле невозможно найти нужную тетрадь. Среди сотен деталей конструктора трудно отыскать именно ту, которая нужна.</p><p>Как бы изменился наш мир?</p><p>Мы ежедневно организовываем огромное количество предметов и информации, даже не задумываясь об этом.</p><b>Но умеем ли мы создавать действительно удобный порядок?</b>
+<section class="nature-examples" aria-labelledby="nature-examples-title">
+  <h3 id="nature-examples-title">Где ещё можно заметить порядок?</h3>
+  <div class="grid">
+    <div class="tile">
+      <h4>Солнечная система</h4>
+      <p>Марс красноватый, Нептун синий. Меркурий маленький и близко к Солнцу, Юпитер огромный и гораздо дальше. Каждая планета движется по своей орбите вокруг Солнца. Такие непохожие планеты образуют одну систему.</p>
+    </div>
+    <div class="tile">
+      <h4>Животные и растения</h4>
+      <p>Кто-то летает, кто-то плавает, кто-то ползает. На первый взгляд каждый занят своим. Если присмотреться, видны связи. Пчёлы перелетают с цветка на цветок и переносят пыльцу. Так они помогают яблоне образовать плоды. Когда замечаешь такие связи, становится видно, как живые существа зависят друг от друга.</p>
+    </div>
+  </div>
+</section>
+</article>
 <article><small>02</small><h2>Порядок — одно из важнейших изобретений человека</h2><div class="grid" id="inventions"></div><p>За каждым из этих изобретений стоит определённый принцип организации.</p><p>А что, если предложить первоклассникам самостоятельно исследовать эти принципы и создать собственное изобретение?</p></article>
 <article><small>03</small><h2>А существует ли правильный порядок?</h2><button onclick="arrange('random')">Хаос</button> <button onclick="arrange('color')">По цвету</button> <button onclick="arrange('shape')">По форме</button><div class="shapes" id="shapes"></div><p>Попробуйте изменить способ организации предметов.</p><p>Предметы остались прежними. Изменился только принцип их организации.</p><p>Какой вариант лучше? А если нам необходимо найти все красные предметы? А если все треугольники?</p><div class="brick"><b>Кирпичик № 1. Почему один способ организации удобнее другого?</b><p>Одни и те же предметы можно организовать совершенно по-разному.</p></div></article>
 <article><small>04</small><h2>Когда меняется задача, меняется порядок</h2><div class="taskdiagram"><div class="taskroot">Одни и те же предметы</div><svg viewBox="0 0 600 65" width="100%" height="65" preserveAspectRatio="none" aria-hidden="true"><path d="M300 0 V24 H100 V58 M300 24 V58 M300 24 H500 V58" fill="none" stroke="#52785e" stroke-width="2"/><path d="M94 50 L100 60 L106 50 M294 50 L300 60 L306 50 M494 50 L500 60 L506 50" fill="none" stroke="#52785e" stroke-width="2"/></svg><div class="taskbranches"><div class="tile">Задача А<h3>Учёба</h3>Система 1</div><div class="tile">Задача Б<h3>Игра</h3>Система 2</div><div class="tile">Задача В<h3>Путешествие</h3>Система 3</div></div></div><div class="brick"><b>Кирпичик № 2. Можно ли менять порядок в зависимости от задачи?</b><p>Мы можем исследовать не просто порядок, а <b>способность системы перестраиваться под потребности человека</b>.</p></div></article>
