@@ -188,7 +188,7 @@ article h2 { color:var(--ink); letter-spacing:-.024em; }
 <article><small>07</small><h2>Наш путь</h2><div id="journey" class="grid"></div></article>
 <article><small>08</small><h2>Приглашаем вас подумать вместе с нами</h2><h3>Четыре главных вопроса нашего проекта</h3><ol id="questions"></ol><button data-tab="organizer">Открыть органайзер</button></article></section>
 <section id="organizer" hidden><article><h2>Паспорт проекта</h2><div id="passport"></div></article><article class="researchmap"><small>Карта исследования</small><h2>Пять закреплённых кирпичиков</h2><div class="maplayout"><div id="allbricks"></div><aside class="questionpanel"><h3>Четыре главных вопроса</h3><ol id="questions2"></ol></aside></div></article><article><h2>Общий план исследования</h2><ol id="plan"></ol></article><article><h2>Одобренные идеи участников</h2><div id="approved">Войдите в лабораторию для просмотра.</div></article></section>
-<section id="lab" hidden><article><h2>Коллективная лаборатория</h2><p>Закрытое пространство участников проекта.</p><small>Для аккаунтов родителей администратор видит время последнего входа, последнего визита и число посещений сайта.</small><form id="login"><input type="email" name="email" placeholder="Электронная почта" required><input type="password" name="password" placeholder="Пароль" required><button>Войти</button></form><p id="status" role="status"></p><div id="private" hidden><button id="logout">Выйти</button><p id="identity"></p><details id="activity" hidden><summary>Активность родителей</summary>
+<section id="lab" hidden><article><h2>Коллективная лаборатория</h2><p>Закрытое пространство участников проекта.</p><form id="login"><input type="email" name="email" placeholder="Электронная почта" required><input type="password" name="password" placeholder="Пароль" required><button>Войти</button></form><p id="status" role="status"></p><div id="private" hidden><button id="logout">Выйти</button><p id="identity"></p><p hidden id="visitNotice" style="font-size:14px;text-transform:none;letter-spacing:normal;font-weight:400"></p><details id="activity" hidden><summary>Активность родителей</summary>
 <p>Время Вильнюса. Новый визит засчитывается после перерыва от 30 минут. Счётчик работает с 16 декабря 2026 года.</p>
 <button id="reloadVisits">Обновить</button><p role="status" id="visitStatus"></p>
 <table><thead><tr><th>Родитель</th><th>Последний вход</th><th>Последний визит</th><th>Визитов</th></tr></thead><tbody id="visitRows"></tbody></table></details><p id="sync-status" role="status"></p><div class="labtabs"><button id="showboard">Доска идей</button><button id="showchat">Общий чат</button></div><div id="boardpanel" class="boardpanel"><h3>Доска идей</h3><form id="idea"><select name="category" id="categories"></select><textarea name="content" required placeholder="Ваша идея"></textarea><select name="color"><option value="yellow">Жёлтый стикер</option><option value="green">Зелёный стикер</option><option value="blue">Голубой стикер</option></select><input name="photo" type="file" accept="image/jpeg,image/png,image/webp"><button>Добавить идею</button></form><div class="board"><div class="boardhead"><b>Рабочая доска проекта</b><span id="count"></span></div><div class="filters"><input id="searchideas" placeholder="Поиск идей"><select id="filtercategory"><option value="">Все темы</option></select><select id="filterauthor"><option value="">Все авторы</option></select></div><div id="notes"></div></div></div><div id="chatpanel" hidden><h3>Общий чат</h3><div id="messages"></div><form id="chat"><textarea name="content" required placeholder="Сообщение"></textarea><input name="photo" type="file" accept="image/jpeg,image/png,image/webp"><button>Отправить</button><small id="replylabel"></small><button type="button" id="cancelreply" hidden>Отменить ответ</button></form></div></div></article></section></main>
@@ -339,6 +339,16 @@ if(!member)return;const ticket=++epoch;try{const names=Object.fromEntries(member
     input.setSelectionRange(selectionStart,selectionEnd);
   }
 }$('approved').replaceChildren(...(approved.length?approved:[el('p','Пока нет одобренных идей.')]));const near=$('messages').scrollHeight-$('messages').scrollTop-$('messages').clientHeight<100;$('messages').replaceChildren(...chat);if(near)$('messages').scrollTop=$('messages').scrollHeight}catch(e){err(e)}}
+// Clear private content when another tab signs out or changes accounts.
+db.auth.onAuthStateChange((event,session)=>{
+ if(member && (event==='SIGNED_OUT'||(session?.user && session.user.id!==member.user_id))){
+  member=null;
+  epoch++;
+  $('private').hidden=true;
+  $('private').replaceChildren();
+  location.reload();
+ }
+});
 async function showVisits(){
  const status=$('visitStatus'), rows=$('visitRows');
  rows.replaceChildren();
@@ -361,7 +371,13 @@ function recordVisit(){
  if(member?.role==='parent'&&!document.hidden)db.rpc('project_visit').then(({error})=>{if(error)console.warn('Визит не записан')}).catch(()=>{});
 }
 document.addEventListener('visibilitychange',recordVisit);
-async function init(){try{const session=check(await db.auth.getSession()).session;if(!session)return;member=check(await db.from('members').select('*').eq('user_id',session.user.id).maybeSingle());if(!member){await db.auth.signOut();throw Error('Доступ ещё не одобрен администратором.')} $('login').hidden=true;$('private').hidden=false;$('identity').textContent=member.display_name;$('activity').hidden=member.role!=='admin';recordVisit();$('status').textContent='';if(channel)await db.removeChannel(channel);channel=db.channel('project');for(const t of ['ideas','comments','messages'])channel.on('postgres_changes',{event:'*',schema:'public',table:t},scheduleRefresh);channel.subscribe(status => {
+async function init(){try{const session=check(await db.auth.getSession()).session;if(!session)return;member=check(await db.from('members').select('*').eq('user_id',session.user.id).maybeSingle());if(!member){await db.auth.signOut();throw Error('Доступ ещё не одобрен администратором.')} $('login').hidden=true;$('private').hidden=false;$('identity').textContent=member.display_name;$('activity').hidden=member.role!=='admin';
+if(member.role==='parent'){
+ const notice=$('visitNotice');
+ notice.textContent='Администратору видны время вашего последнего входа и визита, а также число посещений.';
+ notice.hidden=false;
+}
+recordVisit();$('status').textContent='';if(channel)await db.removeChannel(channel);channel=db.channel('project');for(const t of ['ideas','comments','messages'])channel.on('postgres_changes',{event:'*',schema:'public',table:t},scheduleRefresh);channel.subscribe(status => {
     clearTimeout(retryTimer);
     realtimeConnected = status === 'SUBSCRIBED';
     if (realtimeConnected) {
@@ -403,7 +419,7 @@ $('login').onsubmit = async event => {
     button.disabled = false;
   }
 };$('logout').onclick=async()=>{
-  try { check(await db.auth.signOut()); location.reload(); } catch(error) { err(error); }
+  try { check(await db.auth.signOut()); if(member) location.reload(); } catch(error) { err(error); }
 };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) scheduleRefresh(); });
 window.addEventListener('online', scheduleRefresh);
