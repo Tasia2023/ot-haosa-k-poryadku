@@ -163,6 +163,18 @@ article h2 { color:var(--ink); letter-spacing:-.024em; }
 .idea-edit-dialog textarea{display:block;width:100%;min-height:180px;resize:vertical;font:inherit;padding:12px;box-sizing:border-box}
 .idea-edit-actions{display:flex;flex-wrap:wrap;gap:10px}
 .idea-edit-dialog [role="status"]{margin:0;color:#a52b2b;white-space:pre-wrap}
+/* Photo upload and administrator storage usage. */
+.upload-status{margin:0;color:var(--muted);font-size:.92em;white-space:pre-wrap;overflow-wrap:anywhere}
+.upload-status:empty{display:none}
+.upload-status.error{color:#a52b2b}
+#storage-monitor{margin:1rem 0;padding:16px;border:1px solid var(--line);border-radius:16px}
+#storage-monitor summary{cursor:pointer;font-weight:700}
+#storage-monitor progress{display:block;width:100%;height:18px;margin:12px 0;accent-color:var(--cobalt)}
+#storage-monitor progress.warning{accent-color:#b14b23}
+#storage-monitor p{margin:8px 0}
+#storage-warning{color:#a52b2b;font-weight:650}
+.bubble img,.note img{display:block;max-width:100%;height:auto;max-height:520px;object-fit:contain}
+@media(max-width:400px){.grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <header>
@@ -200,7 +212,14 @@ article h2 { color:var(--ink); letter-spacing:-.024em; }
 <section id="lab" hidden><article><h2>Коллективная лаборатория</h2><p>Закрытое пространство участников проекта.</p><form id="login"><input type="email" name="email" placeholder="Электронная почта" required><input type="password" name="password" placeholder="Пароль" required><button>Войти</button></form><p id="status" role="status"></p><div id="private" hidden><button id="logout">Выйти</button><p id="identity"></p><details id="activity" hidden><summary>Активность родителей</summary>
 <p>Время Вильнюса. Последний вход — авторизация с паролем. Визиты считаются с момента запуска счётчика 16 декабря 2026 года, включая открытия с сохранённым входом. Перерыв от 30 минут начинает новый визит.</p>
 <button id="reloadVisits">Обновить</button><p role="status" id="visitStatus"></p>
-<table><thead><tr><th>Аккаунт родителя</th><th>Последний вход</th><th>Последний визит</th><th>Визиты с 16.12</th></tr></thead><tbody id="visitRows"></tbody></table></details><p id="sync-status" role="status"></p><div class="labtabs"><button id="showboard">Доска идей</button><button id="showchat">Общий чат</button></div><div id="boardpanel" class="boardpanel"><h3>Доска идей</h3><form id="idea"><select name="category" id="categories"></select><textarea name="content" required placeholder="Ваша идея"></textarea><select name="color"><option value="yellow">Жёлтый стикер</option><option value="green">Зелёный стикер</option><option value="blue">Голубой стикер</option></select><input name="photo" type="file" accept="image/jpeg,image/png,image/webp"><button>Добавить идею</button></form><div class="board"><div class="boardhead"><b>Рабочая доска проекта</b><span id="count"></span></div><div class="filters"><input id="searchideas" placeholder="Поиск идей"><select id="filtercategory"><option value="">Все темы</option></select><select id="filterauthor"><option value="">Все авторы</option></select></div><div id="notes"></div></div></div><div id="chatpanel" hidden><h3>Общий чат</h3><div id="messages"></div><form id="chat"><textarea name="content" required placeholder="Сообщение"></textarea><input name="photo" type="file" accept="image/jpeg,image/png,image/webp"><label id="chat-email-option" hidden style="display:flex;align-items:center;gap:8px;cursor:pointer;background:#e8eee3;padding:10px;border-radius:9px"><input type="checkbox" name="important"> Важное сообщение — уведомить родителей по почте</label><button>Отправить</button><small id="replylabel"></small><button type="button" id="cancelreply" hidden>Отменить ответ</button></form></div></div></article></section></main>
+<table><thead><tr><th>Аккаунт родителя</th><th>Последний вход</th><th>Последний визит</th><th>Визиты с 16.12</th></tr></thead><tbody id="visitRows"></tbody></table></details>
+<details id="storage-monitor" hidden><summary>Хранилище фотографий проекта</summary>
+<p id="storage-result" role="status">Нажмите «Обновить», чтобы увидеть объём.</p>
+<progress id="storage-progress" max="100" value="0" aria-label="Использование расчётного лимита" hidden></progress>
+<p id="storage-warning" hidden></p>
+<p style="font-size:14px;color:var(--muted)">Ориентир — 1 ГБ на организацию Free. Показан текущий объём только фотографий проекта, а не общий расход тарифа.</p>
+<button type="button" id="reloadStorage">Обновить</button>
+</details><p id="sync-status" role="status"></p><div class="labtabs"><button id="showboard">Доска идей</button><button id="showchat">Общий чат</button></div><div id="boardpanel" class="boardpanel"><h3>Доска идей</h3><form id="idea"><select name="category" id="categories"></select><textarea name="content" required placeholder="Ваша идея"></textarea><select name="color"><option value="yellow">Жёлтый стикер</option><option value="green">Зелёный стикер</option><option value="blue">Голубой стикер</option></select><input name="photo" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif"><button type="submit">Добавить идею</button><p id="idea-upload-status" class="upload-status" role="status"></p></form><div class="board"><div class="boardhead"><b>Рабочая доска проекта</b><span id="count"></span></div><div class="filters"><input id="searchideas" placeholder="Поиск идей"><select id="filtercategory"><option value="">Все темы</option></select><select id="filterauthor"><option value="">Все авторы</option></select></div><div id="notes"></div></div></div><div id="chatpanel" hidden><h3>Общий чат</h3><div id="messages"></div><form id="chat"><textarea name="content" required placeholder="Сообщение"></textarea><input name="photo" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif"><label id="chat-email-option" hidden style="display:flex;align-items:center;gap:8px;cursor:pointer;background:#e8eee3;padding:10px;border-radius:9px"><input type="checkbox" name="important"> Важное сообщение — уведомить родителей по почте</label><button type="submit">Отправить</button><p id="chat-upload-status" class="upload-status" role="status"></p><small id="replylabel"></small><button type="button" id="cancelreply" hidden>Отменить ответ</button></form></div></div></article></section></main>
 <script>
 const $=id=>document.getElementById(id);const notificationView=new URLSearchParams(location.search).get('view');const isNotificationLink=['chat','board'].includes(notificationView);function scrollToNotificationView(){if(!isNotificationLink||$('lab').hidden)return;const target=$('private').hidden?$('login'):$(notificationView==='chat'?'chatpanel':'boardpanel');if(target.hidden)return;requestAnimationFrame(()=>{const nav=document.querySelector('nav');window.scrollTo(0,Math.max(0,target.getBoundingClientRect().top+window.scrollY-nav.offsetHeight-12));if(notificationView==='chat'&&!$('private').hidden)$('messages').scrollTop=$('messages').scrollHeight;});}const el=(tag,t)=>{const e=document.createElement(tag);if(t!==undefined)e.textContent=t;return e};function tab(id){['intro','organizer','lab'].forEach(x=>$(x).hidden=x!==id);window.scrollTo(0,0)}document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
 const inventions=[['📅','Календарь','Организует время и события.'],['🗺️','Карта','Организует информацию о пространстве.'],['📖','Словарь','Позволяет находить нужные слова.'],['📚','Библиотека','Организует огромное количество книг.'],['🔎','Поисковая система','Находит нужное среди множества данных.'],['🧭','Навигатор','Перестраивает маршрут при изменении цели.'],['🧩','Конструктор','Позволяет из одних элементов создавать разные объекты.'],['🗂️','Каталог','Помогает находить предметы по их признакам.']];for(const [i,t,d] of inventions){const a=el('div');a.className='tile';const ids=['photo-1506784983877-45594efa4cbe','photo-1524661135-423995f22d0b','photo-1509266272358-7701da638078','photo-1507842217343-583bb7270b66','photo-1496181133206-80ce9b88a853','photo-1524661135-423995f22d0b','photo-1587654780291-39c9404d746b','photo-1481627834876-b7833e8f5570'];const s=el('img');s.className='exhibitphoto';s.loading='lazy';s.alt=t;s.src='https://images.unsplash.com/'+ids[inventions.findIndex(x=>x[1]===t)]+'?auto=format&fit=crop&w=600&q=80';a.append(s,el('h3',t),el('p',d));$('inventions').append(a)}
@@ -263,12 +282,11 @@ function forgetImage(path) {
     // A surviving entry is safe to retry.
   }
 }
-async function removeImage(path, allowLegacyIdeaRemoval = false) {
+async function removeImage(path) {
   if (!path) return;
   rememberImage(path);
   const authorization = await db.rpc('can_remove_project_image', { object_name: path });
-  const legacyMode = authorization.error?.code === 'PGRST202' && allowLegacyIdeaRemoval;
-  if (!legacyMode && !check(authorization)) {
+  if (!check(authorization)) {
     throw Error('Файл ещё используется или недоступен для удаления.');
   }
   const removed = check(await db.storage.from(bucket).remove([path]));
@@ -292,11 +310,12 @@ async function retryImageCleanup() {
 async function deleteEntry(table, entry) {
   check(await db.from(table).delete().eq('id', entry.id).select('id').single());
   try {
-    await removeImage(entry.image_path, table === 'ideas' && member.role === 'admin');
+    await removeImage(entry.image_path);
   } catch {
     err(Error('Запись удалена. Фотографию не удалось удалить. Удаление будет повторено.'));
   }
   await refresh();
+  updateStorageIfOpen();
 }
 const stages=['new','discussion','accepted','archived'];const stageNames=['Новые идеи','Обсуждаем','Принято','Архив'];$('showboard').onclick=()=>{$('boardpanel').hidden=false;$('chatpanel').hidden=true};$('showchat').onclick=()=>{$('boardpanel').hidden=true;$('chatpanel').hidden=false;$('messages').scrollTop=$('messages').scrollHeight};let filterTimer;
 for (const id of ['searchideas','filtercategory','filterauthor']) {
@@ -304,7 +323,69 @@ for (const id of ['searchideas','filtercategory','filterauthor']) {
     clearTimeout(filterTimer);
     filterTimer = setTimeout(() => { if (snapshot) draw(snapshot); }, 150);
   };
-}for(const o of $('categories').options)$('filtercategory').append(o.cloneNode(true));$('cancelreply').onclick=()=>{replyId=null;$('replylabel').textContent='';$('cancelreply').hidden=true};function check(r){if(r.error)throw r.error;return r.data}function err(e){$('status').textContent=e.message||String(e)}async function photo(f){if(!f||!f.size)return null;if(f.size>10485760)throw Error('Максимальный размер фотографии — 10 МБ');if(!['image/jpeg','image/png','image/webp'].includes(f.type))throw Error('Выберите фотографию JPEG, PNG или WebP.');const path=member.user_id+'/'+crypto.randomUUID();check(await db.storage.from(bucket).upload(path,f,{contentType:f.type}));return path}const signedImages = new Map();
+}for(const o of $('categories').options)$('filtercategory').append(o.cloneNode(true));$('cancelreply').onclick=()=>{replyId=null;$('replylabel').textContent='';$('cancelreply').hidden=true};function check(r){if(r.error)throw r.error;return r.data}function err(e){$('status').textContent=e.message||String(e)}
+// Re-encode rather than upload original metadata (including GPS / EXIF).
+const PHOTO_MAX_INPUT = 25 * 1024 * 1024;
+const PHOTO_MAX_OUTPUT = 500 * 1024;
+const PHOTO_MAX_PIXELS = 65_000_000;
+async function optimizePhoto(file) {
+  if(file.size > PHOTO_MAX_INPUT) throw Error('Исходная фотография слишком большая (более 25 МБ). Выберите файл меньшего размера.');
+  const supported = /^image\/(jpeg|png|webp|heic|heif|heic-sequence|heif-sequence)$/i.test(file.type)
+    || ((!file.type || file.type==='application/octet-stream') && /\.(jpe?g|png|webp|heic|heif)$/i.test(file.name || ''));
+  if(!supported) throw Error('Выберите фотографию JPEG, PNG, WebP или HEIC/HEIF.');
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  const canvas = document.createElement('canvas');
+  try {
+    try {
+      await new Promise((resolve,reject) => {
+        img.onload = resolve;
+        img.onerror = reject;
+        img.src = url;
+      });
+    } catch {
+      throw Error('Не удалось открыть фотографию. Если это HEIC/HEIF с iPhone, сохраните её как JPEG или выберите другое фото.');
+    }
+    const w=img.naturalWidth,h=img.naturalHeight;
+    if(!w||!h||w*h>PHOTO_MAX_PIXELS) throw Error('Слишком большое разрешение фотографии. Выберите фото меньшего размера.');
+    const ctx = canvas.getContext('2d',{alpha:false});
+    if(!ctx) throw Error('Не удалось подготовить фотографию. Попробуйте другое устройство.');
+    for(const maxSide of [1600,1280,1024,800,640]){
+      const scale=Math.min(1,maxSide/Math.max(w,h));
+      canvas.width=Math.max(1,Math.round(w*scale)); canvas.height=Math.max(1,Math.round(h*scale));
+      ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+      ctx.imageSmoothingQuality='high';
+      // Modern browsers decode the image in its EXIF orientation.
+      ctx.drawImage(img,0,0,canvas.width,canvas.height);
+      for(const quality of [.88,.78,.68,.58]){
+        const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',quality));
+        if(blob?.type==='image/jpeg'&&blob.size>0&&blob.size<=PHOTO_MAX_OUTPUT) return blob;
+      }
+    }
+    throw Error('Не удалось уменьшить фотографию до 500 КБ. Выберите другое фото.');
+  } finally {
+    URL.revokeObjectURL(url);
+    img.src='';
+    canvas.width=canvas.height=1;
+  }
+}
+async function photo(file,report,actor) {
+  if(!file || !file.size) return null;
+  report('Подготавливаем и сжимаем фотографию…');
+  const optimized=await optimizePhoto(file);
+  if(!member || member.user_id!==actor) throw Error('Сеанс изменился. Войдите снова.');
+  report('Загружаем фотографию ('+Math.max(1,Math.round(optimized.size/1024))+' КБ)…');
+  const path=actor+'/'+crypto.randomUUID();
+  try{
+    check(await db.storage.from(bucket).upload(path,optimized,{contentType:'image/jpeg',upsert:false}));
+  }catch(error){
+    // If upload succeeded but the response was lost, retry a safe cleanup.
+    if(member?.user_id===actor) { try{await removeImage(path)}catch{} }
+    throw Error('Не удалось загрузить фотографию. Проверьте соединение и попробуйте ещё раз.');
+  }
+  return path;
+}
+const signedImages = new Map();
 async function addImage(node, path) {
   if (!path) return;
   let cached = signedImages.get(path);
@@ -320,6 +401,18 @@ async function addImage(node, path) {
   const img = el('img');
   img.src = cached.url;
   img.alt = 'Фото участника';
+  img.loading = 'lazy';
+  img.decoding = 'async';
+  const actor=member?.user_id;
+  img.addEventListener('error',async()=>{
+    if(!actor||member?.user_id!==actor)return;
+    try{
+      const renewed=await db.storage.from(bucket).createSignedUrl(path,300);
+      if(renewed.error||member?.user_id!==actor)return;
+      signedImages.set(path,{url:renewed.data.signedUrl,expires:Date.now()+240000});
+      img.src=renewed.data.signedUrl;
+    }catch{/* Leave the unavailable image in place; refresh retries later. */}
+  },{once:true});
   node.append(img);
 }let fetchVersion = 0;
 async function refresh() {
@@ -371,12 +464,22 @@ function editOwnIdea(idea){
   };
   dialog.showModal();input.focus();
 }
+const commentDrafts=new Map(), commentSending=new Set();
+function syncCommentControls(id){
+  const inp=$('notes').querySelector('[data-idea="'+CSS.escape(String(id))+'"]');
+  if(!inp)return;
+  inp.value=commentDrafts.get(id)||'';
+  inp.disabled=commentSending.has(id);
+  const btn=inp.form?.querySelector('button');
+  if(btn)btn.disabled=inp.disabled;
+}
 async function draw([ideas,comments,messages,members]){
-if(!member)return;const ticket=++epoch;try{const names=Object.fromEntries(members.map(m=>[m.user_id,m.display_name]));const notes=[],approved=[],chat=[];const author=$('filterauthor').value;const focusIdea=document.activeElement?.dataset.idea;const selectionStart=focusIdea ? document.activeElement.selectionStart : null;const selectionEnd=focusIdea ? document.activeElement.selectionEnd : null;$('filterauthor').replaceChildren(new Option('Все авторы',''),...members.map(m=>new Option(m.display_name,m.user_id)));$('filterauthor').value=author;for(const i of ideas.sort((a,b)=>b.created_at.localeCompare(a.created_at))){const d=el('div');d.className='note';d.style.background=({yellow:'#fff0ac',green:'#dceccf',blue:'#dceafa'})[i.color]||'#fff0ac';d.append(el('small',i.category),el('p',i.content),el('small',names[i.author_id]||'Участник'));await addImage(d,i.image_path);for(const c of comments.filter(c=>c.idea_id===i.id).sort((a,b)=>a.created_at.localeCompare(b.created_at))){const line=el('div');line.append(el('p',(names[c.author_id]||'Участник')+': '+c.content));if(member.role==='admin'){const del=el('button','Удалить комментарий');del.className='danger';del.onclick=async()=>{if(!confirm('Удалить комментарий?'))return;try{check(await db.from('comments').delete().eq('id',c.id).select('id').single());await refresh()}catch(e){err(e)}};line.append(del)}d.append(line)}const f=el('form');const inp=el('input');inp.required=true;inp.placeholder='Комментарий';inp.dataset.idea=i.id;const priorDraft=$('notes').querySelector('[data-idea="'+CSS.escape(String(i.id))+'"]');if(priorDraft)inp.value=priorDraft.value;f.append(inp,el('button','Добавить'));f.onsubmit=async e=>{e.preventDefault();try{if(!inp.value.trim())throw Error('Введите текст');check(await db.from('comments').insert({idea_id:i.id,content:inp.value.trim()}));inp.value='';await refresh()}catch(e){err(e)}};d.append(f);if(member.role==='admin'&&i.author_id===member.user_id){const edit=el('button','Изменить заметку');edit.type='button';edit.onclick=()=>editOwnIdea(i);d.append(edit)}if(member.role==='admin'){const b=el('button',i.pinned?'Снять закрепление':'Одобрить в органайзер');b.onclick=async()=>{try{check(await db.from('ideas').update({pinned:!i.pinned,status:i.pinned?'discussion':'accepted'}).eq('id',i.id).select('id').single());await refresh()}catch(e){err(e)}};d.append(b);const sel=el('select');stages.forEach((v,k)=>sel.append(new Option(stageNames[k],v)));sel.value=i.status||(i.pinned?'accepted':'new');sel.onchange=async()=>{try{check(await db.from('ideas').update({status:sel.value,pinned:sel.value==='accepted'}).eq('id',i.id).select('id').single());await refresh()}catch(e){err(e)}};d.append(sel);const del=el('button','Удалить идею');del.className='danger';del.onclick=async()=>{if(!confirm('Удалить идею и все её комментарии?'))return;try{await deleteEntry('ideas',i)}catch(e){err(e);await refresh()}};d.append(del)}if((!$('filtercategory').value||$('filtercategory').value===i.category)&&(!author||author===i.author_id)&&(! $('searchideas').value|| (i.content+' '+i.category).toLowerCase().includes($('searchideas').value.toLowerCase())))notes.push({node:d,stage:i.status||(i.pinned?'accepted':'new')});if(i.pinned){const a=el('div');a.className='tile';a.append(el('b',i.category),el('p',i.content));await addImage(a,i.image_path);approved.push(a)}}for(const m of messages.sort((a,b)=>a.created_at.localeCompare(b.created_at))){const d=el('div');d.className='bubble'+(m.author_id===member.user_id?' mine':'');d.append(el('b',names[m.author_id]||'Участник'));if(m.important)d.append(el('small',' · Важное сообщение'));if(m.reply_to){const parent=messages.find(x=>x.id===m.reply_to);d.append(el('blockquote',parent?parent.content.slice(0,160):'Сообщение удалено'))}d.append(el('p',m.content),el('small',new Date(m.created_at).toLocaleString('ru-RU')+(m.edited_at?' · изменено':'')));await addImage(d,m.image_path);const reply=el('button','Ответить');reply.onclick=()=>{replyId=m.id;$('replylabel').textContent='Ответ: '+m.content.slice(0,100);$('cancelreply').hidden=false;$('chat').querySelector('textarea').focus()};const promote=el('button','На доску');promote.onclick=async()=>{if(!confirm('Добавить текст сообщения как новую идею?'))return;try{check(await db.from('ideas').insert({content:m.content,category:'Свободная идея'}));await refresh()}catch(e){err(e)}};d.append(reply,promote);if(m.author_id===member.user_id){const edit=el('button','Изменить');edit.onclick=async()=>{const v=prompt('Изменить сообщение',m.content);if(!v||!v.trim())return;try{check(await db.from('messages').update({content:v.trim(),edited_at:new Date().toISOString()}).eq('id',m.id).select('id').single());await refresh()}catch(e){err(e)}};d.append(edit)}if(m.author_id===member.user_id||member.role==='admin'){const del=el('button','Удалить');del.onclick=async()=>{if(!confirm('Удалить сообщение?'))return;try{await deleteEntry('messages',m)}catch(e){err(e)}};d.append(del)}chat.push(d)}if(ticket!==epoch||!member)return;$('count').textContent='Идей: '+notes.length;$('notes').replaceChildren(...stages.map((v,k)=>{const lane=el('div');lane.className='lane';const list=notes.filter(n=>n.stage===v);lane.append(el('h4',stageNames[k]+' · '+list.length),...list.map(n=>n.node));return lane}));if (focusIdea && document.activeElement === document.body) {
-  const input = $('notes').querySelector('[data-idea="'+CSS.escape(focusIdea)+'"]');
-  if (input) {
+if(!member)return;const ticket=++epoch;try{const names=Object.fromEntries(members.map(m=>[m.user_id,m.display_name]));const notes=[],approved=[],chat=[];const author=$('filterauthor').value;$('filterauthor').replaceChildren(new Option('Все авторы',''),...members.map(m=>new Option(m.display_name,m.user_id)));$('filterauthor').value=author;for(const i of ideas.sort((a,b)=>b.created_at.localeCompare(a.created_at))){const d=el('div');d.className='note';d.style.background=({yellow:'#fff0ac',green:'#dceccf',blue:'#dceafa'})[i.color]||'#fff0ac';d.append(el('small',i.category),el('p',i.content),el('small',names[i.author_id]||'Участник'));await addImage(d,i.image_path);for(const c of comments.filter(c=>c.idea_id===i.id).sort((a,b)=>a.created_at.localeCompare(b.created_at))){const line=el('div');line.append(el('p',(names[c.author_id]||'Участник')+': '+c.content));if(member.role==='admin'){const del=el('button','Удалить комментарий');del.className='danger';del.onclick=async()=>{if(!confirm('Удалить комментарий?'))return;try{check(await db.from('comments').delete().eq('id',c.id).select('id').single());await refresh()}catch(e){err(e)}};line.append(del)}d.append(line)}const f=el('form');const inp=el('input');inp.required=true;inp.placeholder='Комментарий';inp.dataset.idea=i.id;inp.value=commentDrafts.get(i.id)||'';inp.oninput=()=>commentDrafts.set(i.id,inp.value);const submit=el('button','Добавить');f.append(inp,submit);f.onsubmit=async e=>{e.preventDefault();if(!member||commentSending.has(i.id))return;const content=inp.value.trim();if(!content)return;commentDrafts.set(i.id,inp.value);commentSending.add(i.id);syncCommentControls(i.id);try{check(await db.from('comments').insert({idea_id:i.id,content}));commentDrafts.delete(i.id);syncCommentControls(i.id);await refresh()}catch(e){err(e)}finally{commentSending.delete(i.id);syncCommentControls(i.id)}};d.append(f);if(member.role==='admin'&&i.author_id===member.user_id){const edit=el('button','Изменить заметку');edit.type='button';edit.onclick=()=>editOwnIdea(i);d.append(edit)}if(member.role==='admin'){const b=el('button',i.pinned?'Снять закрепление':'Одобрить в органайзер');b.onclick=async()=>{try{check(await db.from('ideas').update({pinned:!i.pinned,status:i.pinned?'discussion':'accepted'}).eq('id',i.id).select('id').single());await refresh()}catch(e){err(e)}};d.append(b);const sel=el('select');stages.forEach((v,k)=>sel.append(new Option(stageNames[k],v)));sel.value=i.status||(i.pinned?'accepted':'new');sel.onchange=async()=>{try{check(await db.from('ideas').update({status:sel.value,pinned:sel.value==='accepted'}).eq('id',i.id).select('id').single());await refresh()}catch(e){err(e)}};d.append(sel);const del=el('button','Удалить идею');del.className='danger';del.onclick=async()=>{if(!confirm('Удалить идею и все её комментарии?'))return;try{await deleteEntry('ideas',i)}catch(e){err(e);await refresh()}};d.append(del)}if((!$('filtercategory').value||$('filtercategory').value===i.category)&&(!author||author===i.author_id)&&(! $('searchideas').value|| (i.content+' '+i.category).toLowerCase().includes($('searchideas').value.toLowerCase())))notes.push({node:d,stage:i.status||(i.pinned?'accepted':'new')});if(i.pinned){const a=el('div');a.className='tile';a.append(el('b',i.category),el('p',i.content));await addImage(a,i.image_path);approved.push(a)}}for(const m of messages.sort((a,b)=>a.created_at.localeCompare(b.created_at))){const d=el('div');d.className='bubble'+(m.author_id===member.user_id?' mine':'');d.append(el('b',names[m.author_id]||'Участник'));if(m.important)d.append(el('small',' · Важное сообщение'));if(m.reply_to){const parent=messages.find(x=>x.id===m.reply_to);d.append(el('blockquote',parent?parent.content.slice(0,160):'Сообщение удалено'))}d.append(el('p',m.content),el('small',new Date(m.created_at).toLocaleString('ru-RU')+(m.edited_at?' · изменено':'')));await addImage(d,m.image_path);const reply=el('button','Ответить');reply.onclick=()=>{if(sendingForms.has('chat'))return;replyId=m.id;$('replylabel').textContent='Ответ: '+m.content.slice(0,100);$('cancelreply').hidden=false;$('chat').querySelector('textarea').focus()};const promote=el('button','На доску');promote.onclick=async()=>{if(promote.disabled||!confirm('Добавить текст сообщения как новую идею от вашего имени?'))return;promote.disabled=true;try{check(await db.from('ideas').insert({content:m.content,category:'Свободная идея'}));await refresh()}catch(e){err(e)}finally{promote.disabled=false}};d.append(reply,promote);if(m.author_id===member.user_id){const edit=el('button','Изменить');edit.onclick=async()=>{const v=prompt('Изменить сообщение',m.content);if(!v||!v.trim())return;try{check(await db.from('messages').update({content:v.trim(),edited_at:new Date().toISOString()}).eq('id',m.id).select('id').single());await refresh()}catch(e){err(e)}};d.append(edit)}if(m.author_id===member.user_id||member.role==='admin'){const del=el('button','Удалить');del.onclick=async()=>{if(!confirm('Удалить сообщение?'))return;try{await deleteEntry('messages',m)}catch(e){err(e)}};d.append(del)}chat.push(d)}if(ticket!==epoch||!member)return;const activeComment=document.activeElement?.dataset.idea;const activeStart=activeComment?document.activeElement.selectionStart:null;const activeEnd=activeComment?document.activeElement.selectionEnd:null;$('count').textContent='Идей: '+notes.length;$('notes').replaceChildren(...stages.map((v,k)=>{const lane=el('div');lane.className='lane';const list=notes.filter(n=>n.stage===v);lane.append(el('h4',stageNames[k]+' · '+list.length),...list.map(n=>n.node));return lane}));for(const idea of ideas)syncCommentControls(idea.id);
+if (activeComment && document.activeElement === document.body) {
+  const input = $('notes').querySelector('[data-idea="'+CSS.escape(activeComment)+'"]');
+  if (input && !input.disabled) {
     input.focus({preventScroll:true});
-    input.setSelectionRange(selectionStart,selectionEnd);
+    input.setSelectionRange(activeStart,activeEnd);
   }
 }$('approved').replaceChildren(...(approved.length?approved:[el('p','Пока нет одобренных идей.')]));const near=$('messages').scrollHeight-$('messages').scrollTop-$('messages').clientHeight<100;$('messages').replaceChildren(...chat);if(near)$('messages').scrollTop=$('messages').scrollHeight}catch(e){err(e)}}
 // Clear private content when another tab signs out or changes accounts.
@@ -386,9 +489,38 @@ db.auth.onAuthStateChange((event,session)=>{
   epoch++;
   $('private').hidden=true;
   $('private').replaceChildren();
+  $('approved').textContent='Войдите в лабораторию для просмотра.';
+  signedImages.clear();commentDrafts.clear();
   location.reload();
  }
 });
+const STORAGE_REFERENCE_BYTES = 1_000_000_000;
+let loadingStorage=false;
+async function showStorage(){
+  if(member?.role!=='admin'||loadingStorage)return;
+  loadingStorage=true;
+  const actor=member.user_id;
+  const button=$('reloadStorage'),status=$('storage-result'),progress=$('storage-progress'),warning=$('storage-warning');
+  button.disabled=true; status.textContent='Проверяем хранилище…';
+  progress.hidden=true; warning.hidden=true;
+  try{
+    const data=check(await db.rpc('project_storage_stats'));
+    if(member?.user_id!==actor||member.role!=='admin')return;
+    const bytes=Number(data.used_bytes),photos=Number(data.photos),unreferenced=Number(data.unreferenced);
+    if(![bytes,photos,unreferenced].every(n=>Number.isFinite(n)&&n>=0))throw Error('Invalid storage statistics');
+    const percent=bytes/STORAGE_REFERENCE_BYTES*100;
+    const fmt=n=>n.toLocaleString('ru-RU',{maximumFractionDigits:2});
+    status.textContent='Фотографий: '+photos+' · Занято: '+fmt(bytes/1e6)+' МБ ('+fmt(percent)+'% от 1 ГБ). '+(unreferenced?'Без привязки более суток: '+unreferenced+'.':'Старых файлов без привязки нет.');
+    progress.value=Math.min(100,percent);progress.hidden=false;
+    progress.classList.toggle('warning',percent>=80);
+    if(percent>=80){warning.hidden=false;warning.textContent='Внимание: фотографии проекта занимают не менее 80% расчётного лимита. Проверьте общий расход в Supabase.';}
+  }catch{
+    if(member?.user_id===actor)status.textContent='Не удалось получить объём. Попробуйте обновить.';
+  }finally{loadingStorage=false;button.disabled=false}
+}
+function updateStorageIfOpen(){if(member?.role==='admin'&&$('storage-monitor').open)void showStorage()}
+$('storage-monitor').ontoggle=updateStorageIfOpen;
+$('reloadStorage').onclick=showStorage;
 async function showVisits(){
  const status=$('visitStatus'), rows=$('visitRows');
  rows.replaceChildren();
@@ -411,7 +543,7 @@ function recordVisit(){
  if(member?.role==='parent'&&!document.hidden)db.rpc('project_visit').then(({error})=>{if(error)console.warn('Визит не записан')}).catch(()=>{});
 }
 document.addEventListener('visibilitychange',recordVisit);
-async function init(){try{const session=check(await db.auth.getSession()).session;if(!session)return;member=check(await db.from('members').select('*').eq('user_id',session.user.id).maybeSingle());if(!member){await db.auth.signOut();throw Error('Доступ ещё не одобрен администратором.')} $('login').hidden=true;$('private').hidden=false;$('identity').textContent=member.display_name;$('activity').hidden=member.role!=='admin';$('chat-email-option').hidden=member.role!=='admin';$('chat').elements.important.checked=false;
+async function init(){try{const session=check(await db.auth.getSession()).session;if(!session)return;member=check(await db.from('members').select('*').eq('user_id',session.user.id).maybeSingle());if(!member){await db.auth.signOut();throw Error('Доступ ещё не одобрен администратором.')} $('login').hidden=true;$('private').hidden=false;$('identity').textContent=member.display_name;$('activity').hidden=member.role!=='admin';$('storage-monitor').hidden=member.role!=='admin';$('chat-email-option').hidden=member.role!=='admin';$('chat').elements.important.checked=false;
 
 recordVisit();$('status').textContent='';if(channel)await db.removeChannel(channel);channel=db.channel('project');for(const t of ['ideas','comments','messages'])channel.on('postgres_changes',{event:'*',schema:'public',table:t},scheduleRefresh);channel.subscribe(status => {
     clearTimeout(retryTimer);
@@ -463,10 +595,47 @@ window.addEventListener('online', scheduleRefresh);
 window.addEventListener('offline', () => {
   if (member) syncStatus.textContent = 'Нет подключения к интернету.';
 });
-for(const [id,table] of [['idea','ideas'],['chat','messages']])$(id).onsubmit=async e=>{e.preventDefault();const button=e.target.querySelector('button');button.disabled=true;let uploadedPath=null;let inserted=false;try{const f=new FormData(e.target);const content=f.get('content').trim();if(!content)throw Error('Введите текст');const important=id==='chat'&&member?.role==='admin'&&f.get('important')==='on';if(important&&!confirm('Опубликовать важное сообщение и поставить почтовые уведомления в очередь?'))return;uploadedPath=await photo(f.get('photo'));const data={content,image_path:uploadedPath};if(id==='idea'){data.category=f.get('category');data.color=f.get('color')}else{if(replyId)data.reply_to=replyId;if(important)data.important=true;}check(await db.from(table).insert(data));inserted=true;e.target.reset();if(id==='chat')$('cancelreply').click();await refresh()}catch(e){
-  if (uploadedPath && !inserted) {
-    try { await removeImage(uploadedPath); } catch { /* The unreferenced upload stays queued for retry. */ }
-  }
-  err(e)
-}finally{button.disabled=false}};if(isNotificationLink){tab('lab');$(notificationView==='chat'?'showchat':'showboard').click();scrollToNotificationView();}init();
+const sendingForms = new Set();
+for(const [id,table] of [['idea','ideas'],['chat','messages']]){
+  const form=$(id),status=$(id+'-upload-status');
+  const report=(message,error=false)=>{status.textContent=message;status.classList.toggle('error',error)};
+  form.onsubmit=async e=>{
+    e.preventDefault();
+    if(sendingForms.has(id)||!member)return;
+    const actor=member.user_id, f=new FormData(form), targetReply=replyId;
+    const content=String(f.get('content')||'').trim();
+    if(!content){report('Введите текст.',true);return}
+    const important=id==='chat'&&member.role==='admin'&&f.get('important')==='on';
+    if(important&&!confirm('Опубликовать важное сообщение и поставить почтовые уведомления в очередь?'))return;
+    sendingForms.add(id);
+    const controls=[...form.elements].filter(c=>!c.disabled);
+    controls.forEach(c=>c.disabled=true);
+    let uploadedPath=null, inserted=false;
+    try{
+      report('Подготавливаем публикацию…');
+      uploadedPath=await photo(f.get('photo'),report,actor);
+      if(!member||member.user_id!==actor)throw Error('Сеанс изменился. Войдите снова.');
+      report('Публикуем…');
+      const data={content,image_path:uploadedPath};
+      if(id==='idea'){data.category=f.get('category');data.color=f.get('color')}
+      else{if(targetReply)data.reply_to=targetReply;if(important)data.important=true;}
+      check(await db.from(table).insert(data));
+      inserted=true;
+      form.reset();
+      if(id==='chat')$('cancelreply').click();
+      report('Опубликовано.');
+      await refresh();
+      updateStorageIfOpen();
+    }catch(error){
+      if(uploadedPath&&!inserted&&member?.user_id===actor){
+        try{await removeImage(uploadedPath)}catch{/* Retry only after the server authorizes cleanup. */}
+      }
+      report(error instanceof Error ? error.message : 'Не удалось опубликовать. Проверьте подключение и попробуйте ещё раз.',true);
+    }finally{
+      controls.forEach(c=>c.disabled=false);
+      sendingForms.delete(id);
+    }
+  };
+}
+if(isNotificationLink){tab('lab');$(notificationView==='chat'?'showchat':'showboard').click();scrollToNotificationView();}init();
 </script></html>
