@@ -219,6 +219,52 @@ article h2 { color:var(--ink); letter-spacing:-.024em; }
   .taskbranches{gap:5px}
   #shapes{padding:10px;gap:8px}
 }
+/* Wide, readable idea cards. Statuses remain separate, in the same order. */
+#lab .board{overflow:visible;padding:clamp(10px,2.4vw,24px)}
+#notes{grid-template-columns:minmax(0,1fr);gap:18px}
+#notes .lane{min-height:0;padding:clamp(8px,2vw,18px);border:1px solid var(--line);border-radius:16px;background:#ffffffc9}
+#notes .lane h4{font-size:1.08rem;margin:0;color:var(--ink)}
+#notes .lane .note{padding:clamp(12px,2.6vw,24px);margin:14px 0 0;border-radius:14px;min-height:0;box-shadow:0 3px 12px #25365e12}
+#notes .idea-meta{display:block;font-size:.81rem;line-height:1.4;letter-spacing:.035em;white-space:normal;overflow-wrap:anywhere}
+#notes .idea-copy{font-size:clamp(17px,2vw,19px);line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:6;overflow:hidden}
+#notes .idea-author{display:block;letter-spacing:0;text-transform:none;color:#35445d;font-size:.88rem;margin:4px 0 12px}
+.idea-photo-button{display:block;width:100%;padding:0!important;border:1px solid #aab8d3;border-radius:12px;overflow:hidden;background:#fff!important;color:var(--cobalt-dark);text-align:center;cursor:zoom-in}
+#notes .idea-photo-button img,.idea-view .idea-photo-button img{display:block;width:100%;height:auto;max-height:620px;object-fit:contain;object-position:center;background:#f4f6fa}
+.idea-photo-button span{display:block;padding:9px 12px;font-size:.9rem;font-weight:650}
+#notes .idea-open{display:block;width:100%;margin:12px 0 16px;font-weight:650;background:#fff;border-color:#aab8d3}
+#notes .idea-comment{border-top:1px solid #25365e25;padding-top:8px;margin-top:8px}
+#notes .idea-comment p{white-space:pre-wrap;margin:0 0 6px}
+#notes .note>form{display:flex;flex-wrap:wrap;gap:8px}
+#notes .note>form input{flex:1 1 200px;width:auto;min-width:0}
+#notes .note>button:not(.idea-photo-button):not(.idea-open),#notes .note>select{margin:4px 6px 4px 0}
+.idea-view,.idea-zoom{color:var(--ink);border:1px solid var(--line);border-radius:18px;background:var(--surface);padding:0;box-shadow:0 18px 70px #182b4940}
+.idea-view{width:min(920px,calc(100% - 24px));max-width:none;max-height:calc(100% - 24px);overflow:auto;overscroll-behavior:contain}
+.idea-view::backdrop,.idea-zoom::backdrop{background:#121c31d9}
+.idea-view-head,.idea-zoom-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;position:sticky;top:0;padding:12px 18px;background:var(--surface);z-index:1;border-bottom:1px solid var(--line)}
+.idea-view-head h3{margin:0;font-size:1.15rem}
+.idea-view-body{padding:clamp(14px,3vw,30px)}
+.idea-view-body>h4{font-size:clamp(20px,3vw,26px);line-height:1.3;margin:0 0 8px;overflow-wrap:anywhere}
+.idea-view-body>p{font-size:clamp(17px,2.2vw,20px);line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere;margin:16px 0 22px}
+.idea-view-body>small{font-size:.92rem;letter-spacing:0;text-transform:none;overflow-wrap:anywhere}
+.idea-view button,.idea-zoom button{min-height:44px}
+.idea-zoom{width:100%;height:100%;max-width:none;max-height:none;margin:0;inset:0;border:0;border-radius:0;background:#131e30;color:white;overflow:hidden}
+.idea-zoom[open]{display:flex;flex-direction:column}
+.idea-zoom-head{position:static;background:#1f2c43;border-color:#43516a;justify-content:space-between}
+.idea-zoom-controls{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.idea-zoom-controls button{min-width:44px;background:#eef2ff}
+.idea-zoom-level{min-width:3.4em;text-align:center;font-variant-numeric:tabular-nums}
+.idea-zoom-stage{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;display:flex;align-items:flex-start;justify-content:flex-start;padding:12px}
+.idea-zoom-stage img{display:block;max-width:none;height:auto;flex:none;margin:auto;object-fit:contain}
+body:has(.idea-view[open],.idea-zoom[open]){overflow:hidden}
+@media(max-width:700px){
+  #notes .lane{padding:8px}
+  #notes .lane .note{padding:12px}
+  #notes .idea-copy{-webkit-line-clamp:7}
+  #notes .note>form input,#notes .note>form button{width:100%}
+  .idea-view-head,.idea-zoom-head{padding:8px 10px}
+  .idea-view{width:calc(100% - 12px);max-height:calc(100% - 12px)}
+  .idea-zoom-stage{padding:6px}
+}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <header>
@@ -465,7 +511,97 @@ async function addImage(node, path) {
     }catch{/* Leave the unavailable image in place; refresh retries later. */}
   },{once:true});
   node.append(img);
-}let refreshTask=null,refreshQueued=false,lastSnapshotSignature=null;
+  return img;
+}
+
+// Idea viewers are read-only and live inside the authenticated area.
+function ideaDialog(kind, idea, label){
+  if(!member || $('private').hidden)return null;
+  const dialog=el('dialog');
+  dialog.className=kind;
+  dialog.dataset.viewIdea=String(idea.id);
+  dialog.setAttribute('aria-label',label);
+  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+  $('private').append(dialog);
+  return dialog;
+}
+function closeIdeaButton(dialog){
+  const button=el('button','Закрыть');
+  button.type='button';
+  button.onclick=()=>dialog.close();
+  return button;
+}
+async function ideaPhoto(node, idea){
+  const img=await addImage(node,idea.image_path);
+  if(!img)return;
+  img.alt='Иллюстрация к идее';
+  const button=el('button');
+  button.type='button';
+  button.className='idea-photo-button';
+  button.setAttribute('aria-label','Открыть иллюстрацию на весь экран');
+  img.replaceWith(button);
+  button.append(img,el('span','Нажмите, чтобы увеличить'));
+  button.onclick=()=>openIdeaZoom(idea);
+}
+async function openIdeaView(idea, author){
+  const dialog=ideaDialog('idea-view',idea,'Полная идея');
+  if(!dialog)return;
+  const head=el('div');head.className='idea-view-head';
+  head.append(el('h3','Идея проекта'),closeIdeaButton(dialog));
+  const body=el('div');body.className='idea-view-body';
+  body.append(el('h4',idea.category),el('small',author),el('p',idea.content));
+  dialog.append(head,body);
+  dialog.showModal();
+  await ideaPhoto(body,idea);
+}
+async function openIdeaZoom(idea){
+  const dialog=ideaDialog('idea-zoom',idea,'Просмотр иллюстрации');
+  if(!dialog)return;
+  const head=el('div');head.className='idea-zoom-head';
+  const controls=el('div');controls.className='idea-zoom-controls';
+  const minus=el('button','−'),plus=el('button','+'),fit=el('button','По размеру экрана');
+  for(const button of [minus,plus,fit])button.type='button';
+  minus.setAttribute('aria-label','Уменьшить');plus.setAttribute('aria-label','Увеличить');
+  const level=el('span','100%');level.className='idea-zoom-level';level.setAttribute('aria-live','polite');
+  controls.append(minus,level,plus,fit);
+  head.append(controls,closeIdeaButton(dialog));
+  const stage=el('div');stage.className='idea-zoom-stage';
+  const loading=el('p','Загружаем иллюстрацию…');stage.append(loading);
+  dialog.append(head,stage);
+  let img,zoom=1;
+  function size(){
+    if(!img?.naturalWidth||!dialog.open)return;
+    const style=getComputedStyle(stage);
+    const w=stage.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight);
+    const h=stage.clientHeight-parseFloat(style.paddingTop)-parseFloat(style.paddingBottom);
+    const base=Math.min(w,h*img.naturalWidth/img.naturalHeight);
+    img.style.width=Math.max(1,Math.floor(base*zoom))+'px';
+    level.textContent=Math.round(zoom*100)+'%';
+    minus.disabled=zoom<=1;plus.disabled=zoom>=4;
+  }
+  function changeZoom(next){
+    const old=zoom;zoom=Math.max(1,Math.min(4,next));size();
+    if(zoom===1){stage.scrollLeft=0;stage.scrollTop=0;}
+    else if(old===1){stage.scrollLeft=(stage.scrollWidth-stage.clientWidth)/2;stage.scrollTop=(stage.scrollHeight-stage.clientHeight)/2;}
+  }
+  minus.onclick=()=>changeZoom(zoom-.5);
+  plus.onclick=()=>changeZoom(zoom+.5);
+  fit.onclick=()=>changeZoom(1);
+  minus.disabled=true;plus.disabled=true;fit.disabled=true;
+  dialog.showModal();
+  img=await addImage(stage,idea.image_path);
+  loading.remove();
+  if(!dialog.open)return;
+  if(!img)return;
+  img.alt='Увеличенная иллюстрация к идее';img.loading='eager';
+  function ready(){fit.disabled=false;size();}
+  img.addEventListener('load',ready);
+  if(img.complete&&img.naturalWidth)ready();
+  const observer=new ResizeObserver(size);
+  observer.observe(stage);
+  dialog.addEventListener('close',()=>observer.disconnect(),{once:true});
+}
+let refreshTask=null,refreshQueued=false,lastSnapshotSignature=null;
 function refresh(){
   if(!member)return Promise.resolve();
   refreshQueued=true;
@@ -550,7 +686,7 @@ function syncCommentControls(id){
   if(btn)btn.disabled=inp.disabled;
 }
 async function draw([ideas,comments,messages,members]){
-if(!member)return;const ticket=++epoch;try{const names=Object.fromEntries(members.map(m=>[m.user_id,m.display_name]));const notes=[],approved=[],chat=[];const author=$('filterauthor').value;$('filterauthor').replaceChildren(new Option('Все авторы',''),...members.map(m=>new Option(m.display_name,m.user_id)));$('filterauthor').value=author;for(const i of [...ideas].sort((a,b)=>b.created_at.localeCompare(a.created_at))){const d=el('div');d.className='note';d.style.background=({yellow:'#fff0ac',green:'#dceccf',blue:'#dceafa'})[i.color]||'#fff0ac';d.append(el('small',i.category),el('p',i.content),el('small',names[i.author_id]||'Участник'));await addImage(d,i.image_path);for(const c of comments.filter(c=>c.idea_id===i.id).sort((a,b)=>a.created_at.localeCompare(b.created_at))){const line=el('div');line.append(el('p',(names[c.author_id]||'Участник')+': '+c.content));if(member.role==='admin'){const del=el('button','Удалить комментарий');del.className='danger';del.onclick=async()=>{if(!confirm('Удалить комментарий?'))return;try{check(await db.from('comments').delete().eq('id',c.id).select('id').single());await refresh()}catch(e){err(e)}};line.append(del)}d.append(line)}const f=el('form');const inp=el('input');inp.required=true;inp.placeholder='Комментарий';inp.dataset.idea=i.id;inp.value=commentDrafts.get(i.id)||'';inp.oninput=()=>commentDrafts.set(i.id,inp.value);const submit=el('button','Добавить');f.append(inp,submit);f.onsubmit=async e=>{e.preventDefault();if(!member||commentSending.has(i.id))return;const content=inp.value.trim();if(!content)return;commentDrafts.set(i.id,inp.value);commentSending.add(i.id);syncCommentControls(i.id);try{check(await db.from('comments').insert({idea_id:i.id,content}));commentDrafts.delete(i.id);syncCommentControls(i.id);await refresh()}catch(e){err(e)}finally{commentSending.delete(i.id);syncCommentControls(i.id)}};d.append(f);if(member.role==='admin'&&i.author_id===member.user_id){const edit=el('button','Изменить заметку');edit.type='button';edit.onclick=()=>editOwnIdea(i);d.append(edit)}if(member.role==='admin'){const b=el('button',i.pinned?'Снять закрепление':'Одобрить в органайзер');b.onclick=async()=>{try{check(await db.from('ideas').update({pinned:!i.pinned,status:i.pinned?'discussion':'accepted'}).eq('id',i.id).select('id').single());await refresh()}catch(e){err(e)}};d.append(b);const sel=el('select');stages.forEach((v,k)=>sel.append(new Option(stageNames[k],v)));sel.value=i.status||(i.pinned?'accepted':'new');sel.onchange=async()=>{try{check(await db.from('ideas').update({status:sel.value,pinned:sel.value==='accepted'}).eq('id',i.id).select('id').single());await refresh()}catch(e){err(e)}};d.append(sel);const del=el('button','Удалить идею');del.className='danger';del.onclick=async()=>{if(!confirm('Удалить идею и все её комментарии?'))return;try{await deleteEntry('ideas',i)}catch(e){err(e);await refresh()}};d.append(del)}if((!$('filtercategory').value||$('filtercategory').value===i.category)&&(!author||author===i.author_id)&&(! $('searchideas').value|| (i.content+' '+i.category).toLowerCase().includes($('searchideas').value.toLowerCase())))notes.push({node:d,stage:i.status||(i.pinned?'accepted':'new')});if(i.pinned){const a=el('div');a.className='tile';a.append(el('b',i.category),el('p',i.content));await addImage(a,i.image_path);approved.push(a)}}for(const m of [...messages].sort((a,b)=>a.created_at.localeCompare(b.created_at))){const d=el('div');d.className='bubble'+(m.author_id===member.user_id?' mine':'');d.append(el('b',names[m.author_id]||'Участник'));if(m.important)d.append(el('small',' · Важное сообщение'));if(m.reply_to){const parent=messages.find(x=>x.id===m.reply_to);d.append(el('blockquote',parent?parent.content.slice(0,160):'Сообщение удалено'))}d.append(el('p',m.content),el('small',new Date(m.created_at).toLocaleString('ru-RU')+(m.edited_at?' · изменено':'')));await addImage(d,m.image_path);const reply=el('button','Ответить');reply.onclick=()=>{if(sendingForms.has('chat'))return;replyId=m.id;$('replylabel').textContent='Ответ: '+m.content.slice(0,100);$('cancelreply').hidden=false;$('chat').querySelector('textarea').focus()};const promote=el('button','На доску');promote.onclick=async()=>{if(promote.disabled||!confirm('Добавить текст сообщения как новую идею от вашего имени?'))return;promote.disabled=true;try{check(await db.from('ideas').insert({content:m.content,category:'Свободная идея'}));await refresh()}catch(e){err(e)}finally{promote.disabled=false}};d.append(reply,promote);if(m.author_id===member.user_id){const edit=el('button','Изменить');edit.onclick=async()=>{const v=prompt('Изменить сообщение',m.content);if(!v||!v.trim())return;try{let query=db.from('messages').update({content:v.trim(),edited_at:new Date().toISOString()}).eq('id',m.id).eq('content',m.content);query=m.edited_at?query.eq('edited_at',m.edited_at):query.is('edited_at',null);const changed=check(await query.select('id').maybeSingle());if(!changed){err(Error('Сообщение уже изменено или удалено. Обновите чат и повторите редактирование.'));await refresh();return}await refresh()}catch(e){err(e)}};d.append(edit)}if(m.author_id===member.user_id||member.role==='admin'){const del=el('button','Удалить');del.onclick=async()=>{if(!confirm('Удалить сообщение?'))return;try{await deleteEntry('messages',m)}catch(e){err(e)}};d.append(del)}chat.push(d)}if(ticket!==epoch||!member)return false;const activeComment=document.activeElement?.dataset.idea;const activeStart=activeComment?document.activeElement.selectionStart:null;const activeEnd=activeComment?document.activeElement.selectionEnd:null;$('count').textContent='Идей: '+notes.length;$('notes').replaceChildren(...stages.map((v,k)=>{const lane=el('div');lane.className='lane';const list=notes.filter(n=>n.stage===v);lane.append(el('h4',stageNames[k]+' · '+list.length),...list.map(n=>n.node));return lane}));for(const idea of ideas)syncCommentControls(idea.id);
+if(!member)return;const ticket=++epoch;try{const names=Object.fromEntries(members.map(m=>[m.user_id,m.display_name]));const notes=[],approved=[],chat=[];const author=$('filterauthor').value;$('filterauthor').replaceChildren(new Option('Все авторы',''),...members.map(m=>new Option(m.display_name,m.user_id)));$('filterauthor').value=author;for(const i of [...ideas].sort((a,b)=>b.created_at.localeCompare(a.created_at))){const d=el('div');d.className='note';d.style.background=({yellow:'#fff0ac',green:'#dceccf',blue:'#dceafa'})[i.color]||'#fff0ac';const category=el('small',i.category);category.className='idea-meta';const copy=el('p',i.content);copy.className='idea-copy';const authorName=names[i.author_id]||'Участник';const by=el('small',authorName);by.className='idea-author';d.append(category,copy,by);await ideaPhoto(d,i);const open=el('button','Открыть идею полностью');open.type='button';open.className='idea-open';open.onclick=()=>openIdeaView(i,authorName);d.append(open);for(const c of comments.filter(c=>c.idea_id===i.id).sort((a,b)=>a.created_at.localeCompare(b.created_at))){const line=el('div');line.className='idea-comment';line.append(el('p',(names[c.author_id]||'Участник')+': '+c.content));if(member.role==='admin'){const del=el('button','Удалить комментарий');del.className='danger';del.onclick=async()=>{if(!confirm('Удалить комментарий?'))return;try{check(await db.from('comments').delete().eq('id',c.id).select('id').single());await refresh()}catch(e){err(e)}};line.append(del)}d.append(line)}const f=el('form');const inp=el('input');inp.required=true;inp.placeholder='Комментарий';inp.dataset.idea=i.id;inp.value=commentDrafts.get(i.id)||'';inp.oninput=()=>commentDrafts.set(i.id,inp.value);const submit=el('button','Добавить');f.append(inp,submit);f.onsubmit=async e=>{e.preventDefault();if(!member||commentSending.has(i.id))return;const content=inp.value.trim();if(!content)return;commentDrafts.set(i.id,inp.value);commentSending.add(i.id);syncCommentControls(i.id);try{check(await db.from('comments').insert({idea_id:i.id,content}));commentDrafts.delete(i.id);syncCommentControls(i.id);await refresh()}catch(e){err(e)}finally{commentSending.delete(i.id);syncCommentControls(i.id)}};d.append(f);if(member.role==='admin'&&i.author_id===member.user_id){const edit=el('button','Изменить заметку');edit.type='button';edit.onclick=()=>editOwnIdea(i);d.append(edit)}if(member.role==='admin'){const b=el('button',i.pinned?'Снять закрепление':'Одобрить в органайзер');b.onclick=async()=>{try{check(await db.from('ideas').update({pinned:!i.pinned,status:i.pinned?'discussion':'accepted'}).eq('id',i.id).select('id').single());await refresh()}catch(e){err(e)}};d.append(b);const sel=el('select');stages.forEach((v,k)=>sel.append(new Option(stageNames[k],v)));sel.value=i.status||(i.pinned?'accepted':'new');sel.onchange=async()=>{try{check(await db.from('ideas').update({status:sel.value,pinned:sel.value==='accepted'}).eq('id',i.id).select('id').single());await refresh()}catch(e){err(e)}};d.append(sel);const del=el('button','Удалить идею');del.className='danger';del.onclick=async()=>{if(!confirm('Удалить идею и все её комментарии?'))return;try{await deleteEntry('ideas',i)}catch(e){err(e);await refresh()}};d.append(del)}if((!$('filtercategory').value||$('filtercategory').value===i.category)&&(!author||author===i.author_id)&&(! $('searchideas').value|| (i.content+' '+i.category).toLowerCase().includes($('searchideas').value.toLowerCase())))notes.push({node:d,stage:i.status||(i.pinned?'accepted':'new')});if(i.pinned){const a=el('div');a.className='tile';a.append(el('b',i.category),el('p',i.content));await addImage(a,i.image_path);approved.push(a)}}for(const m of [...messages].sort((a,b)=>a.created_at.localeCompare(b.created_at))){const d=el('div');d.className='bubble'+(m.author_id===member.user_id?' mine':'');d.append(el('b',names[m.author_id]||'Участник'));if(m.important)d.append(el('small',' · Важное сообщение'));if(m.reply_to){const parent=messages.find(x=>x.id===m.reply_to);d.append(el('blockquote',parent?parent.content.slice(0,160):'Сообщение удалено'))}d.append(el('p',m.content),el('small',new Date(m.created_at).toLocaleString('ru-RU')+(m.edited_at?' · изменено':'')));await addImage(d,m.image_path);const reply=el('button','Ответить');reply.onclick=()=>{if(sendingForms.has('chat'))return;replyId=m.id;$('replylabel').textContent='Ответ: '+m.content.slice(0,100);$('cancelreply').hidden=false;$('chat').querySelector('textarea').focus()};const promote=el('button','На доску');promote.onclick=async()=>{if(promote.disabled||!confirm('Добавить текст сообщения как новую идею от вашего имени?'))return;promote.disabled=true;try{check(await db.from('ideas').insert({content:m.content,category:'Свободная идея'}));await refresh()}catch(e){err(e)}finally{promote.disabled=false}};d.append(reply,promote);if(m.author_id===member.user_id){const edit=el('button','Изменить');edit.onclick=async()=>{const v=prompt('Изменить сообщение',m.content);if(!v||!v.trim())return;try{let query=db.from('messages').update({content:v.trim(),edited_at:new Date().toISOString()}).eq('id',m.id).eq('content',m.content);query=m.edited_at?query.eq('edited_at',m.edited_at):query.is('edited_at',null);const changed=check(await query.select('id').maybeSingle());if(!changed){err(Error('Сообщение уже изменено или удалено. Обновите чат и повторите редактирование.'));await refresh();return}await refresh()}catch(e){err(e)}};d.append(edit)}if(m.author_id===member.user_id||member.role==='admin'){const del=el('button','Удалить');del.onclick=async()=>{if(!confirm('Удалить сообщение?'))return;try{await deleteEntry('messages',m)}catch(e){err(e)}};d.append(del)}chat.push(d)}if(ticket!==epoch||!member)return false;const visibleIds=new Set(ideas.map(i=>String(i.id)));$('private').querySelectorAll('dialog[data-view-idea]').forEach(dialog=>{if(!visibleIds.has(dialog.dataset.viewIdea))dialog.close()});const activeComment=document.activeElement?.dataset.idea;const activeStart=activeComment?document.activeElement.selectionStart:null;const activeEnd=activeComment?document.activeElement.selectionEnd:null;$('count').textContent='Идей: '+notes.length;$('notes').replaceChildren(...stages.map((v,k)=>{const lane=el('div');lane.className='lane';const list=notes.filter(n=>n.stage===v);lane.append(el('h4',stageNames[k]+' · '+list.length),...list.map(n=>n.node));return lane}));for(const idea of ideas)syncCommentControls(idea.id);
 if (activeComment && document.activeElement === document.body) {
   const input = $('notes').querySelector('[data-idea="'+CSS.escape(activeComment)+'"]');
   if (input && !input.disabled) {
