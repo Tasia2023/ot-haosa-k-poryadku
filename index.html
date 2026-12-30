@@ -304,7 +304,7 @@ body:has(.idea-view[open],.idea-zoom[open]){overflow:hidden}
 <p>Для входа и совместной работы используются электронная почта, отображаемое имя, идеи, сообщения, комментарии, прикреплённые фотографии и сведения о входах и посещениях.</p>
 <p>Участники проекта видят отображаемые имена и публикации в закрытой лаборатории. Администратор также видит сведения о посещениях и адреса аккаунтов. Supabase обеспечивает вход, хранение и работу чата, Brevo доставляет почтовые уведомления, GitHub Pages размещает сайт; иллюстрации открытой части могут загружаться с Unsplash.</p>
 <p>Пожалуйста, загружайте фотографии работ и материалов без лиц детей, фамилий, документов и иной лишней личной информации. Не пересылайте фотографии и ссылки на них за пределы проекта. Для вопросов о доступе, исправлении или удалении данных обратитесь к учителю проекта.</p>
-</details><form id="login"><input type="email" name="email" placeholder="Электронная почта" required><input type="password" name="password" placeholder="Пароль" required><button>Войти</button></form><p id="status" role="status"></p><div id="private" hidden><button id="logout">Выйти</button><p id="identity"></p><details id="activity" hidden><summary>Активность родителей</summary>
+</details><form id="login"><input type="email" name="email" placeholder="Электронная почта" autocomplete="username" required><input type="password" name="password" placeholder="Пароль" autocomplete="current-password" required><button>Войти</button><button type="button" id="forgot-password">Забыли пароль?</button></form><form id="recovery-form" hidden><h3>Новый пароль · От хаоса к порядку</h3><p>Этот пароль действует только для данного проекта.</p><input type="password" name="newPassword" placeholder="Новый пароль (от 8 символов)" autocomplete="new-password" minlength="8" required><input type="password" name="confirmPassword" placeholder="Повторите пароль" autocomplete="new-password" minlength="8" required><button type="submit">Сохранить новый пароль</button></form><p id="status" role="status" aria-live="polite"></p><div id="private" hidden><button id="logout">Выйти</button><p id="identity"></p><details id="activity" hidden><summary>Активность родителей</summary>
 <p>Время Вильнюса. Последний вход — авторизация с паролем. Визиты считаются с момента запуска счётчика 16 декабря 2026 года, включая открытия с сохранённым входом. Перерыв от 30 минут начинает новый визит.</p>
 <button id="reloadVisits">Обновить</button><p role="status" id="visitStatus"></p>
 <table><thead><tr><th>Аккаунт родителя</th><th>Последний вход</th><th>Последний визит</th><th>Визиты с 16.12</th></tr></thead><tbody id="visitRows"></tbody></table></details>
@@ -324,6 +324,7 @@ const journey=[['Исследуем порядок','Учимся организ
 const passport=[['Тема','От хаоса к порядку.'],['Проблема','Большое количество неорганизованных предметов и информации затрудняет их поиск и использование.'],['Главный исследовательский вопрос','Как организовать предметы и информацию, чтобы ими было удобно пользоваться?'],['Объект исследования','Организация предметов и информации.'],['Предмет исследования','Способы классификации, сортировки, поиска и хранения информации.'],['Цель','Исследовать различные способы организации информации и создать собственную эффективную систему.'],['Гипотеза','Предполагаем, что продуманная организация предметов позволяет быстрее находить нужное и совершать меньше ошибок.'],['Участники','8 первоклассников.'],['Методы','Наблюдение, эксперимент, сравнение, измерение, моделирование.']];passport.forEach(([a,b])=>{const p=el('p');p.append(el('b',a+' — '),document.createTextNode(b));$('passport').append(p)});
 ['Постановка проблемы — Определяем проблему, цель, исследовательский вопрос и задачи.','Теоретическое исследование — Изучаем научные статьи, CS Unplugged, существующие методики и алгоритмы.','Проектирование экспериментов — Определяем материалы, условия, измеряемые показатели и способы фиксации результатов.','Первичное исследование детей — Наблюдаем, как дети самостоятельно организуют информацию без предварительного обучения.','Основное исследование — Проводим эксперименты по четырём направлениям.','Анализ результатов — Сравниваем стратегии, количество действий, время и ошибки.','Создание авторского продукта — Дети проектируют собственную систему на основании полученных знаний.','Тестирование продукта — Другие дети проверяют созданную систему. Авторы вносят улучшения.','Формулирование выводов — Проверяем гипотезу и определяем практическую пользу.','Подготовка к конференции — Оформляем результаты, модель и выступление.'].forEach(t=>$('plan').append(el('li',t)));
 ['Свободная идея',...bricks.map((b,i)=>'Кирпичик № '+(i+1)+' · '+b[0]),...questions].forEach(t=>$('categories').append(el('option',t)));
+const initialAuthHash=new URLSearchParams(location.hash.slice(1));let recoveryPending=initialAuthHash.get('type')==='recovery', recoveryVerified=false;
 const db=window.supabase.createClient('https://fcdyhslusibtdczmzfrq.supabase.co','sb_publishable_XK_xKEVw5GAZ1PsqqVjhEg_2R274DNn');let member=null,channel=null,epoch=0,replyId=null;
 let retryTimer, pollTimer, pendingRefresh = false, snapshot = null, realtimeConnected = false;
 const bucket = 'project-images';
@@ -696,6 +697,7 @@ if (activeComment && document.activeElement === document.body) {
 }$('approved').replaceChildren(...(approved.length?approved:[el('p','Пока нет одобренных идей.')]));const near=$('messages').scrollHeight-$('messages').scrollTop-$('messages').clientHeight<100;$('messages').replaceChildren(...chat);if(near)$('messages').scrollTop=$('messages').scrollHeight;return true}catch(e){err(e);return false}}
 // Clear private content when another tab signs out or changes accounts.
 db.auth.onAuthStateChange((event,session)=>{
+ if(event==='PASSWORD_RECOVERY'&&session?.user){ recoveryPending=true; recoveryVerified=true; showRecoveryForm(); return; }
  if(member && (event==='SIGNED_OUT'||(session?.user && session.user.id!==member.user_id))){
   member=null;
   epoch++;
@@ -756,7 +758,7 @@ function recordVisit(){
  if(member?.role==='parent'&&!document.hidden)db.rpc('project_visit').then(({error})=>{if(error)console.warn('Визит не записан')}).catch(()=>{});
 }
 document.addEventListener('visibilitychange',recordVisit);
-async function init(){try{const session=check(await db.auth.getSession()).session;if(!session)return;member=check(await db.from('members').select('*').eq('user_id',session.user.id).maybeSingle());if(!member){await db.auth.signOut();throw Error('Доступ ещё не одобрен администратором.')} $('login').hidden=true;$('private').hidden=false;$('identity').textContent=member.display_name;$('activity').hidden=member.role!=='admin';$('storage-monitor').hidden=member.role!=='admin';$('chat-email-option').hidden=member.role!=='admin';$('chat').elements.important.checked=false;
+async function init(){try{const session=check(await db.auth.getSession()).session;if(recoveryPending){if(session&&recoveryVerified){showRecoveryForm();}else if(!session){recoveryPending=false;tab('lab');$('status').textContent='Ссылка восстановления недействительна или устарела. Запросите новую.';}return;}if(!session)return;member=check(await db.from('members').select('*').eq('user_id',session.user.id).maybeSingle());if(!member){await db.auth.signOut();throw Error('Доступ ещё не одобрен администратором.')} $('login').hidden=true;$('private').hidden=false;$('identity').textContent=member.display_name;$('activity').hidden=member.role!=='admin';$('storage-monitor').hidden=member.role!=='admin';$('chat-email-option').hidden=member.role!=='admin';$('chat').elements.important.checked=false;
 
 recordVisit();$('status').textContent='';if(channel)await db.removeChannel(channel);channel=db.channel('project');for(const t of ['ideas','comments','messages'])channel.on('postgres_changes',{event:'*',schema:'public',table:t},scheduleRefresh);channel.subscribe(status => {
     clearTimeout(retryTimer);
@@ -781,6 +783,33 @@ function loginError(error) {
   if (error.status === 429) return 'Слишком много попыток входа. Попробуйте чуть позже.';
   return 'Не удалось войти. Проверьте подключение и попробуйте ещё раз.';
 }
+function showRecoveryForm(){
+ tab('lab');$('login').hidden=true;$('private').hidden=true;$('recovery-form').hidden=false;$('status').textContent='Введите новый пароль для проекта «От хаоса к порядку».';
+}
+$('forgot-password').onclick=async()=>{
+ const email=$('login').elements.email;
+ if(!email.reportValidity())return;
+ const button=$('forgot-password');button.disabled=true;$('status').textContent='Отправляем запрос…';
+ try{
+   check(await db.auth.resetPasswordForEmail(email.value.trim(),{redirectTo:'https://tasia2023.github.io/ot-haosa-k-poryadku/'}));
+   $('status').textContent='Если адрес зарегистрирован, письмо со ссылкой для восстановления будет отправлено. Проверьте также папку «Спам».';
+ }catch(error){$('status').textContent=error.status===429?'Слишком много запросов. Попробуйте позже.':'Не удалось отправить письмо. Попробуйте позднее или обратитесь к администратору.';}
+ finally{button.disabled=false;}
+};
+$('recovery-form').onsubmit=async event=>{
+ event.preventDefault();const form=event.target;const a=form.elements.newPassword.value,b=form.elements.confirmPassword.value;
+ if(!recoveryPending||!recoveryVerified)return;
+ if(a!==b){$('status').textContent='Пароли не совпадают.';return;}
+ const button=form.querySelector('button');button.disabled=true;
+ try{
+  check(await db.auth.updateUser({password:a}));form.reset();recoveryPending=false;recoveryVerified=false;
+  $('recovery-form').hidden=true;$('login').hidden=false;
+  $('status').textContent='Новый пароль сохранён. Теперь войдите с ним.';
+  history.replaceState(null,'',location.pathname+'?view=board');
+  await db.auth.signOut({scope:'local'});
+ }catch(error){$('status').textContent='Не удалось сохранить пароль. Проверьте, что ссылка действительна и новый пароль соответствует требованиям. '+(error.code==='same_password'?'Выберите другой пароль.':'');}
+ finally{button.disabled=false;}
+};
 $('login').onsubmit = async event => {
   event.preventDefault();
   const form = event.target;
